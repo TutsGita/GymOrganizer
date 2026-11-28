@@ -47,6 +47,7 @@ function profile() {
       ${scaleProfilePicker()}
       ${button("new-scale-profile", "Novo perfil", "plus")}
     </section>
+    ${profileMusclePanel()}
     <section class="glass stack">
       ${button("missions", "Missões", "list")}
       ${button("achievements", "Conquistas", "medal")}

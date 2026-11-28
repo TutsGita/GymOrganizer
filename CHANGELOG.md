@@ -4,6 +4,7 @@
 
 - Em **Perfil → Backup dos dados**, exporte todos os dados para um arquivo JSON e importe um backup com validação e confirmação antes de substituir os dados atuais.
 - Backup automático do Android ativado para os dados do app (perfis, fichas, planos e históricos). Vídeos salvos ficam de fora.
+- Em **Perfil**, o mapa **Grupos musculares treinados** mostra frente e costas com os músculos trabalhados pelo perfil ativo nos últimos 7, 30 ou 90 dias, ou em todo o histórico.
 
 ## 0.4.1
 

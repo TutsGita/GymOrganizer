@@ -1,0 +1,10 @@
+.body-map { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); }
+.body-map figure { margin: 0; display: grid; justify-items: center; gap: var(--s2); }
+.body-map svg { width: 100%; max-width: 160px; height: auto; }
+.body-map path { fill: var(--heat-0); stroke: var(--bg); stroke-width: .15; }
+.body-map path[data-level="1"] { fill: var(--heat-1); }
+.body-map path[data-level="2"] { fill: var(--heat-2); }
+.body-map path[data-level="3"] { fill: var(--heat-3); }
+.body-map path[data-level="4"] { fill: var(--heat-4); }
+.heat-legend { display: flex; align-items: center; gap: var(--s2); }
+.heat-legend i { width: 14px; height: 14px; border-radius: var(--r-sm); display: inline-block; }
