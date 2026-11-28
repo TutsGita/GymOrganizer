@@ -56,19 +56,20 @@ Regras de dependência: `features` → `domain`, `data`, `catalog`, `ui`, `platf
 | `sessions` | `id` (novo, fixo) | treino feito: `profileId`, data, séries com `kind` (normal, aquecimento, drop, falha) | `history` |
 | `activeSession` | `"current"` | treino em andamento, salvo a cada série | `gym-organizer-v1-active-session` |
 | `measurements` | `id`, índice `profileId+date` | pesagens e composição | `scaleProfiles[].weights` |
-| `wellness` | `profileId+date` | água e alimentação do dia | `scaleProfiles[].wellness` |
+| `wellness` | `profileId` | objeto de água e alimentação do perfil, como está hoje (dividir por dia fica para quando a tela de nutrição for refeita) | `scaleProfiles[].wellness` |
 | `activities` | `id` | corridas e pedais | perfil |
 | `customExercises` | `id` | exercícios do usuário | `custom` |
 | `settings` | chave | descanso, tema, flags de módulos, perfil ativo | `rest`, `scaleProfileId`, `gym-organizer-theme` |
 | `derived` | chave | cache de XP, conquistas, recordes; invalidado quando `sessions` muda | novo |
+| `snapshots` | auto | cópia bruta do `localStorage` antes da migração e do estado antes de cada importação | novo |
 
 Cada store tem um repositório com `get`, `list`, `put`, `delete` e um evento de mudança. Telas nunca acessam o IndexedDB direto.
 
-Decisão pendente do Arthur: fichas por perfil ou compartilhadas. O esquema já suporta `profileId` opcional em `plans`; o padrão continua compartilhado.
+Decisão do Arthur (28/11/2026): **fichas por perfil**. `plans` e `programs` têm `profileId` obrigatório. Na migração, as fichas e rotinas existentes vão para o perfil ativo, e cada outro perfil que já treinou com uma ficha (mesmo nome no histórico) recebe uma cópia própria. Ver `web/src/data/migrations/v1-to-v2.js`.
 
 ## 4. Backup e exportação
 
-- Formato único: `{ "format": "gym-organizer-backup", "schemaVersion": 2, "appVersion", "exportedAt", "data": { <store>: [...] } }`. A importação aceita também o blob v1 cru e passa pelas mesmas migrações.
+- Formato único: `{ "type": "gym-organizer-backup", "format": 2, "schemaVersion": 2, "appVersion", "exportedAt", "data": { <store>: [...] } }` (mesmos campos `type`/`format` do backup v1 do PR #1, para o app 0.4.x recusar com "versão mais nova"). A importação aceita também o blob v1 cru e passa pelas mesmas migrações.
 - Exportar e importar pelo seletor de arquivos do Android (SAF) via `GymBackup` no Java. Importar sempre mostra um resumo e faz um backup automático antes de substituir.
 - Espelho automático: a cada gravação (com debounce de 5 s) o JS envia o backup para `GymBackup.mirror(json)`, que guarda em `filesDir/backups/` os últimos 7 dias.
 - `allowBackup="true"` com `dataExtractionRules`/`fullBackupContent` incluindo só `backups/`. Assim o Google restaura os dados ao reinstalar ou trocar de celular.
