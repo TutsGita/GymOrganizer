@@ -51,7 +51,7 @@ public final class MainActivity extends Activity {
         view.addJavascriptInterface(wellness, "GymWellness");
         view.addJavascriptInterface(new PlanExporter(), "GymPlan");
         view.addJavascriptInterface(new BackupBridge(), "GymBackup");
-        view.setBackgroundColor(0xff171722);
+        view.setBackgroundColor(0xff161618);
         view.addJavascriptInterface(new ScreenAppearance(), "GymScreen");
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             view.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
@@ -98,6 +98,8 @@ public final class MainActivity extends Activity {
             public boolean shouldOverrideUrlLoading(WebView webView, WebResourceRequest request) {
                 if (!request.isForMainFrame()) return true;
                 String url = request.getUrl().toString();
+                // A interface nova (ui/index.html) e as telas da interface anterior (index.html) se abrem uma à outra.
+                if (url.startsWith("file:///android_asset/") && !url.contains("..")) return false;
                 if ("gym://okok/cancel".equals(url)) scale.stop();
                 if (request.hasGesture()) {
                     if ("gym://okok/scan".equals(url)) scale.request();
@@ -125,7 +127,7 @@ public final class MainActivity extends Activity {
             }
         });
         safeArea = new FrameLayout(this);
-        safeArea.setBackgroundColor(0xff171722);
+        safeArea.setBackgroundColor(0xff161618);
         safeArea.addView(view);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -158,7 +160,7 @@ public final class MainActivity extends Activity {
             getWindow().setNavigationBarContrastEnforced(false);
         }
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        view.loadUrl("file:///android_asset/index.html");
+        view.loadUrl("file:///android_asset/ui/index.html");
         updates.check(false);
     }
 

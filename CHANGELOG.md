@@ -1,6 +1,17 @@
 # Histórico de versões
 
-## Próxima versão
+## 0.5.0 (ainda sem APK publicado)
+
+- **Interface nova**, escura e plana: quatro abas (Início, Treino, Histórico e Perfil) e uma busca única (lupa, `/` ou Ctrl+K) que acha exercícios, fichas, sessões, dias e ações.
+- **Início**: próximo treino da rotina, semana com meta, peso e água do dia, nota do dia e recordes recentes.
+- **Treino ativo**: tabela Série · Anterior · kg · Reps · ✓. O ✓ usa o valor anterior se nada for digitado e inicia o descanso. Séries de aquecimento (A), drop (D) e falha (F), apagar com desfazer, trocar e reordenar exercícios, minimizar com a barra "Treino em andamento" e resumo com recordes ao finalizar.
+- **Página do exercício**: gráfico de 1RM estimado, carga máxima ou volume por período, recordes, histórico de séries, como fazer e nota fixada no treino com links `[[Nome]]`.
+- **Histórico**: mapa de frequência de 16 semanas, filtro por mês, página da sessão (repetir, salvar como ficha, excluir com desfazer) e página do dia com nota.
+- **Perfil**: peso corporal, volume semanal, grupos musculares, melhores 1RM, tema escuro/claro/sistema, descanso padrão, meta semanal e backup.
+- **Dados**: fichas e rotinas por perfil, banco IndexedDB com migração verificada (ida e volta sem perda) e cópia do estado antes de cada migração ou importação. A interface anterior continua lendo e gravando os mesmos dados.
+- Balança Bluetooth, nutrição, conquistas, missões e corridas abrem a partir de **Perfil → Mais**, na interface anterior.
+
+## Antes da 0.5.0
 
 - Em **Perfil → Backup dos dados**, exporte todos os dados para um arquivo JSON e importe um backup com validação e confirmação antes de substituir os dados atuais.
 - Backup automático do Android ativado para os dados do app (perfis, fichas, planos e históricos). Vídeos salvos ficam de fora.

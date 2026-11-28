@@ -25,10 +25,10 @@ export function readLegacyState(storage) {
 }
 
 // Confere, antes de gravar, que a migração é reversível: as stores reconstroem o blob original.
-// Fichas copiadas para outros perfis são a única diferença esperada.
+// Fichas copiadas agora para outros perfis (generatedCopy) são a única diferença esperada.
 export function verifyMigration(blob, stores) {
   const expected = normalizeV1(blob);
-  const rebuilt = toLegacyV1({ ...stores, plans: stores.plans.filter((plan) => !plan.copiedFrom) });
+  const rebuilt = toLegacyV1({ ...stores, plans: stores.plans.filter((plan) => !plan.generatedCopy) });
   const problems = [];
   for (const key of new Set([...Object.keys(expected), ...Object.keys(rebuilt)])) {
     if (!deepEqual(expected[key] ?? null, rebuilt[key] ?? null)) problems.push(key);

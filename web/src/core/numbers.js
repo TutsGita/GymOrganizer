@@ -7,5 +7,11 @@ export function parseDecimal(value) {
   return Number(text);
 }
 
-const kgFormat = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
-export const formatKg = (value) => `${kgFormat.format(value)} kg`;
+const one = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+const two = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 2 });
+const zero = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
+export const formatKg = (value) => `${one.format(value)} kg`;
+export const num1 = (value) => one.format(value);
+export const num2 = (value) => two.format(value);
+export const num0 = (value) => zero.format(value);
+export const plural = (n, one_, many) => `${zero.format(n)} ${n === 1 ? one_ : many}`;

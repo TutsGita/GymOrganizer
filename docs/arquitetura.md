@@ -3,6 +3,12 @@
 Base: versão 0.4.1 e a [análise de otimizações e redesign](https://claude.ai/artifact/Tzd6QUB22TPBZ8MnHDU6fv).
 Objetivo: sair de 14 scripts globais com um único JSON no `localStorage` para um app em módulos, com dados seguros, catálogo único em português, build e testes, sem parar de lançar versões.
 
+## Estado em 28/11/2026 (versão 0.5.0)
+
+- Feito: camada de dados (2.E), casca com 4 abas e busca (3.0), treino ativo (3.1), página de exercício (3.2), histórico (3.3), rotinas e fichas (3.4) e perfil com backup (3.5), em `web/`.
+- Diferente do plano: a WebView continua em `file:///android_asset/` (sem `WebViewAssetLoader`), para não trocar a origem e perder o acesso ao `localStorage` atual. O build é um script clássico em `app/src/main/assets/ui/`, versionado. A interface anterior segue no APK para balança, nutrição, conquistas, missões e corridas (3.6), e as duas conversam pelo espelho v1 descrito em `web/README.md`.
+- Pendente: 3.6 na interface nova, `RestTimerService` (notificação do descanso), divisão da `MainActivity` (2.F), catálogo em JSON (2.D) e CI.
+
 ## 1. Decisões
 
 | Tema | Decisão | Motivo |

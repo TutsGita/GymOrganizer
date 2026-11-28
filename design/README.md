@@ -2,7 +2,7 @@
 
 Proposta de interface refeita do zero, inspirada no Obsidian (escuro, plano, busca única, páginas ligadas por `[[links]]`) e no Hevy (registro rápido de séries, coluna "Anterior", recordes, gráficos e rotinas).
 
-Nada nesta pasta é carregado pelo app. O código em `app/` continua igual.
+Nada nesta pasta é carregado pelo app. A interface implementada a partir desta proposta está em `web/` (versão 0.5.0); capturas em [`docs/previews/`](../docs/previews/).
 
 | Arquivo | O que é |
 |---|---|

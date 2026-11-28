@@ -1,38 +1,23 @@
-/* Tokens da design/spec.md, seção 2. Temas só trocam valores, nunca nomes. */
+/* Tokens da design/spec.md, seção 2. Escuro é o padrão; claro só troca valores, nunca nomes.
+   O tema é aplicado em <html data-theme> por src/app/theme.js ("system" vira dark ou light ali). */
 :root {
-  --bg: #161618; --surface: #1e1e21; --surface-2: #27272b; --surface-3: #323237;
-  --border: #2c2c31; --border-strong: #3b3b42;
-  --text: #e4e4e7; --text-muted: #a1a1aa; --text-faint: #71717a;
-  --accent: #9d8cff; --accent-soft: #9d8cff1f; --on-accent: #14102b;
-  --done: #4ade80; --done-soft: #4ade801a; --warmup: #fbbf24; --drop: #60a5fa; --failure: #f87171; --record: #f5c451;
-  /* Mapa muscular: 4 passos de --accent sobre --surface-2, como o mapa de frequência. */
-  --heat-0: var(--surface-3); --heat-1: #9d8cff47; --heat-2: #9d8cff80; --heat-3: #9d8cffbf; --heat-4: #9d8cff;
+  --bg:#161618; --surface:#1e1e21; --surface-2:#27272b; --surface-3:#323237;
+  --border:#2c2c31; --border-strong:#3b3b42;
+  --text:#e4e4e7; --text-muted:#a1a1aa; --text-faint:#71717a;
+  --accent:#9d8cff; --accent-soft:#9d8cff1f; --on-accent:#14102b;
+  --done:#4ade80; --done-soft:#4ade801a; --warmup:#fbbf24; --drop:#60a5fa; --failure:#f87171; --record:#f5c451;
   --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px;
-  --r-sm: 4px; --r-md: 8px; --r-lg: 14px;
+  --fs-display:2rem; --fs-title:1.375rem; --fs-heading:1.0625rem; --fs-body:.9375rem; --fs-input:1.0625rem; --fs-small:.8125rem; --fs-label:.6875rem;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px;
+  --r-sm:4px; --r-md:8px; --r-lg:14px;
+  --ease:cubic-bezier(.2,.7,.3,1);
+  --col:440px;
+  /* Mapa muscular: 4 passos de --accent sobre --surface-3. */
+  --heat-0: var(--surface-3); --heat-1: #9d8cff47; --heat-2: #9d8cff80; --heat-3: #9d8cffbf; --heat-4: #9d8cff;
   color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg: #fbfbfc; --surface: #f3f3f5; --surface-2: #e9e9ed; --surface-3: #dddde3;
-  --border: #e2e2e7; --border-strong: #cfcfd6;
-  --text: #1b1b1f; --text-muted: #5d5d66; --text-faint: #8a8a93;
-  --accent: #6a55e0; --accent-soft: #6a55e014; --on-accent: #ffffff;
-  --done: #16a34a; --done-soft: #16a34a14; --warmup: #b45309; --drop: #2563eb; --failure: #dc2626; --record: #a16207;
-  --heat-1: #6a55e033; --heat-2: #6a55e066; --heat-3: #6a55e0a6; --heat-4: #6a55e0;
-  color-scheme: light;
-}
-
-* { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 400 15px/22px var(--font); }
-h1 { font-size: 22px; line-height: 28px; font-weight: 650; margin: 0; }
-h2 { font-size: 17px; line-height: 24px; font-weight: 600; margin: 0; }
-small, .small { font-size: 13px; line-height: 18px; color: var(--text-muted); }
-.label { font-size: 11px; line-height: 14px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--text-muted); }
-.num { font-variant-numeric: tabular-nums; }
-.page { padding: var(--s4); padding-top: max(var(--s4), env(safe-area-inset-top)); display: grid; gap: var(--s4); max-width: 720px; margin: 0 auto; }
-.block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-md); padding: var(--s4); display: grid; gap: var(--s3); }
-.chips { display: flex; gap: var(--s2); flex-wrap: wrap; }
-.chip { min-height: 36px; padding: 0 var(--s3); border-radius: 999px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text); font: inherit; }
-.chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.row { display: flex; justify-content: space-between; gap: var(--s3); }
-button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  --bg:#fbfbfc; --surface:#f3f3f5; --surface-2:#e9e9ed; --surface-3:#dddde3; --border:#e2e2e7; --border-strong:#cfcfd6;
+  --text:#1b1b1f; --text-muted:#5d5d66; --text-faint:#8a8a93; --accent:#6a55e0; --accent-soft:#6a55e014; --on-accent:#ffffff;
+  --done:#16a34a; --done-soft:#16a34a14; --warmup:#b45309; --drop:#2563eb; --failure:#dc2626; --record:#a16207;
+  --heat-1: #6a55e033; --heat-2: #6a55e066; --heat-3: #6a55e0a6; --heat-4: #6a55e0; color-scheme: light; }

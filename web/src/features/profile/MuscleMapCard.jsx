@@ -24,33 +24,35 @@ export function MuscleMapCard({ sessions, profileId, lookup, now = Date.now() })
   const summary = top.length ? `Maior foco: ${top.join(", ")}` : "Nenhuma série concluída no período";
 
   return (
-    <section class="block" aria-labelledby="muscle-map-title">
-      <div class="row"><h2 id="muscle-map-title">Grupos musculares</h2></div>
-      <div class="chips" role="group" aria-label="Período">
-        {PERIODS.map((p) => (
-          <button type="button" class="chip" key={p.key} aria-pressed={p.key === period} onClick={() => setPeriod(p.key)}>{p.label}</button>
-        ))}
+    <section class="section" aria-labelledby="muscle-map-title">
+      <div class="section-head"><div class="label" id="muscle-map-title">Grupos musculares</div></div>
+      <div class="card">
+        <div class="chips" role="group" aria-label="Período">
+          {PERIODS.map((p) => (
+            <button type="button" class="chip" key={p.key} aria-pressed={p.key === period} onClick={() => setPeriod(p.key)}>{p.label}</button>
+          ))}
+        </div>
+        <p class="small muted">{summary}</p>
+        <BodyMap levels={levels} summary={summary} />
+        <div class="heat-legend small muted" aria-hidden="true">
+          Menos {[1, 2, 3, 4].map((n) => <i key={n} style={`background: var(--heat-${n})`} />)} Mais
+        </div>
+        {Object.entries(MUSCLE_SECTIONS).map(([label, keys]) => {
+          const rows = ranking.filter(([m]) => keys.includes(m));
+          if (!rows.length) return null;
+          return (
+            <div key={label} class="muscle-rows">
+              <div class="label">{label}</div>
+              {rows.map(([m, c]) => (
+                <div class="line" key={m}>
+                  <span>{MUSCLE_NAMES[m] || m}</span>
+                  <span class="small muted num">{[c.primary && `${sets(c.primary)} principais`, c.secondary && `${sets(c.secondary)} secundárias`].filter(Boolean).join(" · ")}</span>
+                </div>
+              ))}
+            </div>
+          );
+        })}
       </div>
-      <p class="small">{summary}</p>
-      <BodyMap levels={levels} summary={summary} />
-      <div class="heat-legend small" aria-hidden="true">
-        Menos {[1, 2, 3, 4].map((n) => <i key={n} style={`background: var(--heat-${n})`} />)} Mais
-      </div>
-      {Object.entries(MUSCLE_SECTIONS).map(([label, keys]) => {
-        const rows = ranking.filter(([m]) => keys.includes(m));
-        if (!rows.length) return null;
-        return (
-          <div key={label}>
-            <div class="label">{label}</div>
-            {rows.map(([m, c]) => (
-              <div class="row" key={m}>
-                <span>{MUSCLE_NAMES[m] || m}</span>
-                <small class="num">{[c.primary && `${sets(c.primary)} principais`, c.secondary && `${sets(c.secondary)} secundárias`].filter(Boolean).join(" · ")}</small>
-              </div>
-            ))}
-          </div>
-        );
-      })}
     </section>
   );
 }

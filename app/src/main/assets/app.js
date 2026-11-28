@@ -92,7 +92,11 @@ delete state.profile;
 state.programs ??= [];
 state.custom ??= [];
 state.custom.forEach(item => catalog.set(item.id, item));
-let page = state.active ? "session" : "home";
+// A interface nova (ui/index.html) abre telas daqui com index.html#<tela>.
+const legacyPages = ["home", "library", "programs", "record", "history", "profile", "themes", "changelog",
+  "water", "nutrition", "activities", "achievements", "trainingHabits", "missions"];
+const requestedPage = decodeURIComponent(location.hash.slice(1));
+let page = legacyPages.includes(requestedPage) ? requestedPage : state.active ? "session" : "home";
 let draft = null;
 let picker = false;
 let setup = null;
@@ -445,6 +449,7 @@ function back() {
   if (photoViewer.open) { photoViewer.close(); return true; }
   if (closeScaleSheet()) return true;
   if (sheet.open) { closeSheet(); return true; }
+  if (page === requestedPage && page !== "home") { location.replace("ui/index.html"); return true; }
   if (page === "editor") {
     confirmSheet("Sair da edição?", "As alterações desta ficha serão descartadas.", "leave-editor", "Sair da edição");
     return true;
@@ -460,7 +465,9 @@ function back() {
   if (page === "activities") { go("history"); return true; }
   if (page === "session") { go("record"); return true; }
   if (page !== "home") { go("home"); return true; }
-  return false;
+  // Na tela inicial, Voltar leva de volta à interface nova.
+  location.replace("ui/index.html");
+  return true;
 }
 window.gymBack = back;
 sheet.addEventListener("cancel", event => { event.preventDefault(); closeSheet(); });

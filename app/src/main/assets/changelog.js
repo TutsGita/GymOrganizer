@@ -2,6 +2,17 @@
 
 const releaseHistory = [
   [
+    "0.5.0",
+    [
+      "Interface nova: tema escuro, quatro abas (Início, Treino, Histórico e Perfil) e uma busca única para exercícios, fichas, sessões, dias e ações.",
+      "Treino ativo com a coluna Anterior, carga e repetições editáveis na linha, séries de aquecimento, drop e falha, descanso com −15 s, +15 s e Pular, e resumo com recordes ao finalizar.",
+      "Página de cada exercício com gráfico de 1RM estimado, carga máxima e volume, recordes, histórico de séries e nota fixada no treino.",
+      "Histórico com mapa de frequência de 16 semanas, filtro por mês, página da sessão e nota diária.",
+      "Fichas e rotinas por perfil. Dados guardados no IndexedDB com migração verificada, cópia de segurança antes de cada importação e backup JSON.",
+      "Balança, nutrição, conquistas, missões e corridas continuam disponíveis em Perfil → Mais."
+    ]
+  ],
+  [
     "0.4.1",
     [
       "Resumo de execução em português em Como fazer, com passo a passo expansível disponível offline.",

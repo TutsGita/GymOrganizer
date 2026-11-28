@@ -14,8 +14,12 @@ export const LEGACY_DEFAULT_PROFILE = "personal";
 
 const PROFILE_SPLIT_KEYS = ["weights", "impedance", "wellness", "outdoorActivities"];
 const KNOWN_TOP_KEYS = new Set([
-  "plans", "history", "active", "rest", "programs", "custom", "scaleProfiles", "scaleProfileId", "profile"
+  "plans", "history", "active", "rest", "programs", "custom", "scaleProfiles", "scaleProfileId", "profile", "v2"
 ]);
+
+// Ajustes que só a interface nova usa (tema, notas, metas). No blob v1 ficam em `v2`, que o app legado
+// preserva como está; nas stores viram registros comuns de `settings`.
+export const CORE_SETTINGS = new Set(["activeProfileId", "rest", "legacyExtra", "migration"]);
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
@@ -101,10 +105,12 @@ export function migrateV1toV2(input) {
   blob.plans.forEach((plan, order) => {
     const owner = plan.profileId && profileIds.includes(plan.profileId) ? plan.profileId : activeProfileId;
     plans.push({ ...plan, profileId: owner, order, legacyHadProfile: Object.hasOwn(plan, "profileId") });
+    // Ficha que já tem dono (gravada pela interface nova) não ganha cópias de novo.
+    if (plan.profileId && profileIds.includes(plan.profileId)) return;
     const usedBy = new Set(blob.history.filter((entry) => entry.name === plan.name).map(ownerOf));
     for (const other of profileIds) {
       if (other === owner || !usedBy.has(other)) continue;
-      plans.push({ ...clone(plan), id: `${plan.id}@${other}`, profileId: other, order, copiedFrom: plan.id });
+      plans.push({ ...clone(plan), id: `${plan.id}@${other}`, profileId: other, order, copiedFrom: plan.id, generatedCopy: true });
     }
   });
   const programs = blob.programs.map((program, order) => ({
@@ -121,6 +127,9 @@ export function migrateV1toV2(input) {
   const extra = {};
   for (const [key, value] of Object.entries(blob)) if (!KNOWN_TOP_KEYS.has(key)) extra[key] = value;
   if (Object.keys(extra).length) settings.push({ key: "legacyExtra", value: extra });
+  if (isObject(blob.v2)) {
+    for (const [key, value] of Object.entries(blob.v2)) if (!CORE_SETTINGS.has(key)) settings.push({ key, value });
+  }
 
   const activeSession = isObject(blob.active)
     ? [{ key: "current", ...blob.active, profileId: blob.active.profileId || activeProfileId, legacyHadProfile: Object.hasOwn(blob.active, "profileId") }]
@@ -139,18 +148,21 @@ const strip = (record, keys) => {
 // Reconstrói o blob v1 a partir das stores. Usado pelos testes (ida e volta sem perda) e pela ponte
 // com o app legado enquanto ele ainda lê o formato antigo. Cópias de ficha criadas pela migração voltam
 // como fichas normais com profileId.
-export function toLegacyV1(stores) {
+//
+// `mirror: true` é o espelho que a interface nova grava no localStorage depois de cada mudança: mantém
+// os ids das sessões e o dono de cada ficha, para que ler o espelho de volta dê exatamente as mesmas stores.
+export function toLegacyV1(stores, { mirror = false } = {}) {
   const settings = Object.fromEntries((stores.settings || []).map((item) => [item.key, item.value]));
   const blob = {};
   blob.plans = [...(stores.plans || [])].sort(byOrder).map((plan) => {
-    const out = strip(plan, ["order", "legacyHadProfile", "copiedFrom"]);
-    if (plan.legacyHadProfile === false) delete out.profileId;
+    const out = strip(plan, ["order", "legacyHadProfile", "generatedCopy"]);
+    if (plan.legacyHadProfile === false && !mirror) delete out.profileId;
     return out;
   });
   blob.history = [...(stores.sessions || [])].sort(byOrder).map((entry) => {
     const out = strip(entry, ["order", "legacyHadId", "legacyHadProfile"]);
-    if (entry.legacyHadId === false) delete out.id;
-    if (entry.legacyHadProfile === false) delete out.profileId;
+    if (entry.legacyHadId === false && !mirror) delete out.id;
+    if (entry.legacyHadProfile === false && !mirror) delete out.profileId;
     return out;
   });
   const current = (stores.activeSession || []).find((item) => item.key === "current");
@@ -161,7 +173,7 @@ export function toLegacyV1(stores) {
   if (Object.hasOwn(settings, "rest")) blob.rest = settings.rest;
   blob.programs = [...(stores.programs || [])].sort(byOrder).map((program) => {
     const out = strip(program, ["order", "legacyHadProfile"]);
-    if (program.legacyHadProfile === false) delete out.profileId;
+    if (program.legacyHadProfile === false && !mirror) delete out.profileId;
     return out;
   });
   blob.custom = [...(stores.customExercises || [])].sort(byOrder).map((item) => strip(item, ["order"]));
@@ -195,5 +207,8 @@ export function toLegacyV1(stores) {
   }
   blob.scaleProfileId = settings.activeProfileId;
   Object.assign(blob, settings.legacyExtra || {});
+  const v2 = {};
+  for (const [key, value] of Object.entries(settings)) if (!CORE_SETTINGS.has(key)) v2[key] = value;
+  if (Object.keys(v2).length) blob.v2 = v2;
   return blob;
 }
