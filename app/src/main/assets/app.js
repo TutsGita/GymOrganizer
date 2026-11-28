@@ -471,6 +471,7 @@ document.addEventListener("click", event => {
   const { action, value } = control.dataset;
   const plan = state.plans.find(entry => entry.id === value);
   switch (action) {
+    case "muscle-period": profileMusclePeriod = value; render(true); break;
     case "home":
     case "record":
     case "missions":
