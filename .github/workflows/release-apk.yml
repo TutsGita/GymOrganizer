@@ -1,0 +1,71 @@
+name: Release APK
+
+# Compila o APK e publica a release. Roda ao empurrar uma tag vX.Y.Z
+# ou manualmente (Actions > Release APK > Run workflow).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit, branch ou tag a compilar'
+        required: true
+        default: 'main'
+      tag:
+        description: 'Tag da release (ex.: v0.5.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.ref || github.ref }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Instalar plataforma e build-tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Compilar APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Preparar APK e notas
+        id: prep
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VERSION="${TAG#v}"
+          cp app/build/outputs/apk/debug/app-debug.apk "GymOrganizer-${VERSION}.apk"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "apk=GymOrganizer-${VERSION}.apk" >> "$GITHUB_OUTPUT"
+          cat > notes.md <<EOF
+          ## Gym Organizer ${VERSION}
+
+          Interface nova, escura e plana, com quatro abas (Início, Treino, Histórico e Perfil) e busca única. O treino ativo ganhou tabela de séries com ✓ que repete a carga anterior e inicia o descanso, e cada exercício tem página com gráficos, recordes e notas.
+
+          Os dados da versão anterior são copiados e conferidos na primeira abertura. Nutrição, balança, conquistas e corridas ficam em **Perfil → Mais**.
+
+          **Android 8.0 ou superior.** Baixe \`GymOrganizer-${VERSION}.apk\` em **Assets**.
+
+          [Histórico de versões](https://github.com/${{ github.repository }}/blob/${TAG}/CHANGELOG.md) · [Créditos e licenças](https://github.com/${{ github.repository }}/blob/${TAG}/docs/credits.md)
+          EOF
+          sed -i 's/^          //' notes.md
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TARGET: ${{ github.event.inputs.ref || github.sha }}
+        run: |
+          gh release create "${{ steps.prep.outputs.tag }}" "${{ steps.prep.outputs.apk }}" \
+            --target "$TARGET" \
+            --title "Gym Organizer ${{ steps.prep.outputs.tag }}" \
+            --notes-file notes.md
