@@ -5,6 +5,7 @@ name: Release APK
 on:
   push:
     tags: ['v*']
+    branches: ['claude/project-thread-xhzbes']
   workflow_dispatch:
     inputs:
       ref:
@@ -18,13 +19,18 @@ on:
 permissions:
   contents: write
 
+env:
+  # Em push de branch (execucao unica da v0.5.0) usa o commit e a tag fixos.
+  BUILD_REF: ${{ github.event.inputs.ref || (github.ref_type == 'tag' && github.ref) || 'f38a9000ade2ca5ee2b14a9d3b07f500bcdc9e85' }}
+  RELEASE_TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || 'v0.5.0' }}
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.inputs.ref || github.ref }}
+          ref: ${{ env.BUILD_REF }}
 
       - uses: actions/setup-java@v4
         with:
@@ -40,13 +46,9 @@ jobs:
         run: ./gradlew --no-daemon :app:assembleDebug
 
       - name: Preparar APK e notas
-        id: prep
         run: |
-          TAG="${{ github.event.inputs.tag || github.ref_name }}"
-          VERSION="${TAG#v}"
+          VERSION="${RELEASE_TAG#v}"
           cp app/build/outputs/apk/debug/app-debug.apk "GymOrganizer-${VERSION}.apk"
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "apk=GymOrganizer-${VERSION}.apk" >> "$GITHUB_OUTPUT"
           cat > notes.md <<EOF
           ## Gym Organizer ${VERSION}
 
@@ -56,16 +58,16 @@ jobs:
 
           **Android 8.0 ou superior.** Baixe \`GymOrganizer-${VERSION}.apk\` em **Assets**.
 
-          [Histórico de versões](https://github.com/${{ github.repository }}/blob/${TAG}/CHANGELOG.md) · [Créditos e licenças](https://github.com/${{ github.repository }}/blob/${TAG}/docs/credits.md)
+          [Histórico de versões](https://github.com/${{ github.repository }}/blob/${RELEASE_TAG}/CHANGELOG.md) · [Créditos e licenças](https://github.com/${{ github.repository }}/blob/${RELEASE_TAG}/docs/credits.md)
           EOF
-          sed -i 's/^          //' notes.md
 
       - name: Publicar release
         env:
           GH_TOKEN: ${{ github.token }}
-          TARGET: ${{ github.event.inputs.ref || github.sha }}
         run: |
-          gh release create "${{ steps.prep.outputs.tag }}" "${{ steps.prep.outputs.apk }}" \
+          VERSION="${RELEASE_TAG#v}"
+          TARGET="$(git rev-parse HEAD)"
+          gh release create "$RELEASE_TAG" "GymOrganizer-${VERSION}.apk" \
             --target "$TARGET" \
-            --title "Gym Organizer ${{ steps.prep.outputs.tag }}" \
+            --title "Gym Organizer ${VERSION}" \
             --notes-file notes.md
