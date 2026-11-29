@@ -2,10 +2,10 @@ name: Release APK
 
 # Compila o APK e publica a release. Roda ao empurrar uma tag vX.Y.Z
 # ou manualmente (Actions > Release APK > Run workflow).
+# O APK usa a assinatura debug (o projeto nao tem keystore no repositorio).
 on:
   push:
     tags: ['v*']
-    branches: ['claude/project-thread-xhzbes']
   workflow_dispatch:
     inputs:
       ref:
@@ -13,16 +13,15 @@ on:
         required: true
         default: 'main'
       tag:
-        description: 'Tag da release (ex.: v0.5.0)'
+        description: 'Tag da release (ex.: v0.5.1)'
         required: true
 
 permissions:
   contents: write
 
 env:
-  # Em push de branch (execucao unica da v0.5.0) usa o commit e a tag fixos.
-  BUILD_REF: ${{ github.event.inputs.ref || (github.ref_type == 'tag' && github.ref) || 'f38a9000ade2ca5ee2b14a9d3b07f500bcdc9e85' }}
-  RELEASE_TAG: ${{ github.event.inputs.tag || (github.ref_type == 'tag' && github.ref_name) || 'v0.5.0' }}
+  BUILD_REF: ${{ github.event.inputs.ref || github.ref }}
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
 
 jobs:
   build:
@@ -52,10 +51,6 @@ jobs:
           cp app/build/outputs/apk/debug/app-debug.apk "GymOrganizer-${VERSION}.apk"
           cat > notes.md <<EOF
           ## Gym Organizer ${VERSION}
-
-          Interface nova, escura e plana, com quatro abas (Início, Treino, Histórico e Perfil) e busca única. O treino ativo ganhou tabela de séries com ✓ que repete a carga anterior e inicia o descanso, e cada exercício tem página com gráficos, recordes e notas.
-
-          Os dados da versão anterior são copiados e conferidos na primeira abertura. Nutrição, balança, conquistas e corridas ficam em **Perfil → Mais**.
 
           **Android 8.0 ou superior.** Baixe \`GymOrganizer-${VERSION}.apk\` em **Assets**.
 
