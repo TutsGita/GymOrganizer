@@ -13,6 +13,9 @@ import { RECORD_LABELS } from "../../domain/records.js";
 import { settings } from "../../data/store.js";
 import { setNote } from "../../app/actions.js";
 import { NoteText } from "../../ui/notes.jsx";
+import { SwapSheet } from "../coach/Substitutes.jsx";
+import { targetText } from "../coach/logic.js";
+import "../coach/coach.css";
 
 const KIND_CLASS = { warmup: "A", drop: "D", failure: "F" };
 
@@ -27,10 +30,10 @@ function useTick(active) {
 
 const fmtPrev = (s) => (s ? `${num2(Number(s.weight) || 0)} × ${s.reps}` : "–");
 
-function SetRow({ active, index, set, previous, update }) {
+function SetRow({ active, index, set, previous, hintFrom = previous, update }) {
   const entry = active.log[index].sets[set];
   const done = active.checked[index][set];
-  const hint = W.suggestion(active, index, set, previous);
+  const hint = W.suggestion(active, index, set, hintFrom);
   const prev = previous[set];
   const kind = entry.kind && entry.kind !== "normal" ? entry.kind : null;
   const workNumber = active.log[index].sets.slice(0, set + 1).filter((s) => !s.kind || s.kind === "normal" || s.kind === "failure").length;
@@ -67,7 +70,7 @@ function SetRow({ active, index, set, previous, update }) {
       <button type="button" class="prev" onClick={() => prev && update(W.updateSet(active, index, set, { weight: Number(prev.weight) || 0, reps: Number(prev.reps) || 0 }))} aria-label="Copiar valores anteriores">{fmtPrev(prev)}</button>
       {field("weight", entry.weight, hint.weight)}
       {field("reps", entry.reps, hint.reps)}
-      <button type="button" class="check" aria-pressed={done} aria-label={done ? "Desmarcar série" : "Concluir série"} onClick={() => update(W.toggleSet(active, index, set, previous))}><Icon name="check" /></button>
+      <button type="button" class="check" aria-pressed={done} aria-label={done ? "Desmarcar série" : "Concluir série"} onClick={() => update(W.toggleSet(active, index, set, hintFrom))}><Icon name="check" /></button>
     </div>
   );
 }
@@ -75,10 +78,17 @@ function SetRow({ active, index, set, previous, update }) {
 function ExerciseBlock({ active, index, sessions, update }) {
   const item = active.plan.exercises[index];
   const previous = W.previousSets(sessions, item.id);
+  // Semana de mesociclo: a sugestão vem do alvo da semana, não da última vez (que continua em "Anterior").
+  const hintFrom = item.target ? [] : previous;
+  const swap = (id) => {
+    const next = W.replaceExercise(active, index, id);
+    delete next.plan.exercises[index].target; // o alvo era do exercício anterior
+    update(next);
+  };
   const pinned = settings.value.exerciseNotes?.[item.id];
   const menu = () => openSheet((close) => (
     <div class="section">
-      <button type="button" class="opt" onClick={() => { close(); openSheet((c) => <ExercisePicker single onPick={([id]) => { update(W.replaceExercise(active, index, id)); c(); }} />, "Trocar exercício"); }}><Icon name="swap" /> Trocar exercício</button>
+      <button type="button" class="opt" onClick={() => { close(); openSheet((c) => <SwapSheet exerciseId={item.id} exclude={active.plan.exercises.map((e) => e.id)} onPick={(id) => { swap(id); c(); }} />, "Trocar exercício"); }}><Icon name="swap" /> Trocar exercício</button>
       {index > 0 && <button type="button" class="opt" onClick={() => { update(W.moveExercise(active, index, -1)); close(); }}><Icon name="up" /> Subir</button>}
       {index < active.plan.exercises.length - 1 && <button type="button" class="opt" onClick={() => { update(W.moveExercise(active, index, 1)); close(); }}><Icon name="down" /> Descer</button>}
       <button type="button" class="opt" onClick={() => { close(); openSheet((c) => <NoteEditor id={item.id} onDone={c} />, "Nota do exercício"); }}><Icon name="note" /> {pinned ? "Editar nota fixada" : "Fixar nota"}</button>
@@ -90,13 +100,14 @@ function ExerciseBlock({ active, index, sessions, update }) {
       <div class="block-head">
         <Thumb id={item.id} />
         <div class="body"><h2 onClick={() => { workoutOpen.value = false; openIn("train", "exercise", { id: item.id }); }}>{exerciseName(item.id)}</h2>
+          {item.target && <div class="co-target"><b>Alvo</b> {targetText({ ...item.target, sets: item.sets, weight: item.weight }, formatKg)}</div>}
           {item.note && <div class="small muted">{item.note}</div>}</div>
         <button type="button" class="iconbtn" aria-label="Opções do exercício" onClick={menu}><Icon name="more" /></button>
       </div>
       {pinned && <div class="pinned"><NoteText text={pinned} /></div>}
       <div class="sets">
         <div class="set head" aria-hidden="true"><span>Série</span><span>Anterior</span><span>kg</span><span>Reps</span><span><Icon name="check" size={14} /></span></div>
-        {active.checked[index].map((_, set) => <SetRow key={set} active={active} index={index} set={set} previous={previous} update={update} />)}
+        {active.checked[index].map((_, set) => <SetRow key={set} active={active} index={index} set={set} previous={previous} hintFrom={hintFrom} update={update} />)}
       </div>
       <button type="button" class="ghost" onClick={() => update(W.addSet(active, index))}><Icon name="plus" /> Adicionar série</button>
     </section>
@@ -143,7 +154,8 @@ function RestBar({ active, update }) {
 
 function FinishSheet({ active, close }) {
   const [note, setNoteText] = useState("");
-  const [updatePlan, setUpdatePlan] = useState(Boolean(active.plan.id));
+  const canUpdatePlan = Boolean(active.plan.id) && !active.plan.mesocycleId; // a semana do mesociclo não muda a ficha
+  const [updatePlan, setUpdatePlan] = useState(canUpdatePlan);
   const stats = W.workoutStats(active);
   const pending = stats.total - stats.done;
   const finish = async () => {
@@ -162,7 +174,7 @@ function FinishSheet({ active, close }) {
       </div>
       {pending > 0 && <p class="small muted">{pending} {pending === 1 ? "série não concluída fica" : "séries não concluídas ficam"} de fora do histórico.</p>}
       <textarea class="field-in" rows={3} maxLength={1000} placeholder="Nota do treino (opcional)" value={note} onInput={(e) => setNoteText(e.currentTarget.value)} />
-      {active.plan.id && <label class="row" style="padding:0;min-height:44px"><div class="body"><h3>Atualizar ficha com as cargas de hoje</h3></div>
+      {canUpdatePlan && <label class="row" style="padding:0;min-height:44px"><div class="body"><h3>Atualizar ficha com as cargas de hoje</h3></div>
         <input type="checkbox" checked={updatePlan} onChange={(e) => setUpdatePlan(e.currentTarget.checked)} /></label>}
       <button class="btn primary wide" type="button" onClick={finish}><Icon name="check" /> Salvar treino</button>
       <button class="ghost danger" type="button" onClick={() => { close(); confirm({ title: "Descartar treino?", text: "As séries deste treino não serão salvas.", action: "Descartar", danger: true, onConfirm: discardWorkout }); }}>Descartar treino</button>

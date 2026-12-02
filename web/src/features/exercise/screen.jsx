@@ -11,6 +11,7 @@ import { catalogVersion, equipmentLabel, exerciseName, getExercise, muscleLabel,
 import { bestsOf, exerciseTimeline, e1rm, round1 } from "../../domain/records.js";
 import { DAY_MS, relativeDay, shortDate } from "../../core/dates.js";
 import { formatKg, num0, num1, num2 } from "../../core/numbers.js";
+import { Alternatives } from "../coach/Substitutes.jsx";
 
 const METRICS = [["best1rm", "1RM estimado"], ["maxWeight", "Carga máxima"], ["volume", "Volume"]];
 const PERIODS = [["90", "3 m"], ["180", "6 m"], ["all", "Tudo"]];
@@ -122,6 +123,7 @@ export function ExercisePage({ id }) {
       {tab === "summary" && <Summary id={id} timeline={timeline} />}
       {tab === "history" && <div class="section"><HistoryTab timeline={timeline} /></div>}
       {tab === "how" && <HowTo item={item} />}
+      <Alternatives id={id} />
       {(plans.length > 0 || timeline.length > 0) && (
         <Section label="Aparece em">
           <div class="group">

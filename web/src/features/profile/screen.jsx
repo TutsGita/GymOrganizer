@@ -15,7 +15,8 @@ import { exerciseName, getExercise, catalogVersion } from "../../catalog/catalog
 import { bridge, backupFilename } from "../../platform/bridge.js";
 import { applyTheme } from "../../app/theme.js";
 import { APP_VERSION } from "../../app/version.js";
-import { countStores } from "../../data/legacy.js";
+import { backupCounts } from "../../data/backup/backup.js";
+import { InfoSheet, PRIVACY, WATCH_STUDY } from "./InfoSheets.jsx";
 
 const WEIGHT_PERIODS = [["30", "30 d"], ["90", "90 d"], ["365", "1 ano"], ["all", "Tudo"]];
 
@@ -46,11 +47,12 @@ function ProfilePicker() {
 }
 
 function ImportSheet({ parsed }) {
-  const counts = countStores(parsed.stores);
+  const counts = backupCounts(parsed.stores);
+  const health = [counts.reminders && plural(counts.reminders, "lembrete", "lembretes"), counts.sleep && plural(counts.sleep, "noite de sono", "noites de sono")].filter(Boolean);
   const [busy, setBusy] = useState(false);
   return (
     <div class="section">
-      <p>O backup tem {plural(counts.plans, "ficha", "fichas")}, {plural(counts.sessions, "treino", "treinos")}, {plural(counts.profiles, "perfil", "perfis")} e {plural(counts.measurements, "pesagem", "pesagens")}.</p>
+      <p>O backup tem {plural(counts.plans, "ficha", "fichas")}, {plural(counts.sessions, "treino", "treinos")}, {plural(counts.profiles, "perfil", "perfis")} e {plural(counts.measurements, "pesagem", "pesagens")}{health.length ? `, além de ${health.join(" e ")}` : ""}.</p>
       <p class="small muted">Os dados atuais do aparelho serão substituídos. Antes disso, o app guarda uma cópia deles.</p>
       <button class="btn primary wide" type="button" disabled={busy} onClick={async () => {
         setBusy(true);
@@ -152,7 +154,7 @@ export function ProfileScreen({ now = Date.now() }) {
 
       <Section label="Backup dos dados">
         <div class="group">
-          <Row lead={<Tile icon="download" />} title="Exportar backup" meta="Perfis, fichas, treinos e pesagens em JSON" onClick={startExport} />
+          <Row lead={<Tile icon="download" />} title="Exportar backup" meta="Perfis, treinos, pesagens, lembretes e sono em JSON" onClick={startExport} />
           <Row lead={<Tile icon="upload" />} title="Importar backup" meta="Aceita backups desta versão e das anteriores" onClick={startImport} />
         </div>
         <p class="small faint">O backup automático do Android também guarda uma cópia, sem os vídeos salvos.</p>
@@ -165,6 +167,7 @@ export function ProfileScreen({ now = Date.now() }) {
           <Row lead={<Tile icon="run" />} title="Corridas e pedais" onClick={() => openLegacy("activities")} />
           <Row lead={<Tile icon="trophy" />} title="Conquistas" onClick={() => openLegacy("achievements")} />
           <Row lead={<Tile icon="bolt" />} title="Missões" onClick={() => openLegacy("missions")} />
+          <Row lead={<Tile icon="watch" />} title="Relógio e Health Connect" meta="Sono, passos e frequência cardíaca do relógio" end={<span class="tag soon">Em estudo</span>} onClick={() => openSheet(() => <InfoSheet {...WATCH_STUDY} />, WATCH_STUDY.title)} />
           <Row lead={<Tile icon="layers" />} title="Interface anterior" meta="Todas as telas da versão 0.4" onClick={() => openLegacy("home")} />
         </div>
       </Section>
@@ -172,7 +175,7 @@ export function ProfileScreen({ now = Date.now() }) {
       <Section label="Sobre">
         <div class="group">
           <Row lead={<Tile icon="info" />} title={`Gym Organizer ${APP_VERSION}`} meta="Novidades da versão" onClick={() => openLegacy("changelog")} />
-          <a class="row" href="gym://updates/check"><Tile icon="refresh" /><div class="body"><h3>Verificar atualizações</h3></div><Icon name="right" class="chev" /></a>
+          <Row lead={<Tile icon="shield" />} title="Privacidade" meta="Tudo fica no aparelho, sem conta e sem rastreamento" onClick={() => openSheet(() => <InfoSheet {...PRIVACY} />, PRIVACY.title)} />
         </div>
       </Section>
     </div>

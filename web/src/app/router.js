@@ -1,7 +1,7 @@
 import { signal } from "@preact/signals";
 
 // Navegação: cada aba tem sua pilha de páginas. Voltar desempilha; tocar na aba ativa volta à raiz.
-export const TABS = ["home", "train", "history", "profile"];
+export const TABS = ["home", "train", "health", "history", "profile"];
 const roots = () => Object.fromEntries(TABS.map((tab) => [tab, [{ name: tab }]]));
 
 export const nav = signal({ tab: "home", stacks: roots() });
@@ -21,6 +21,7 @@ export function open(name, params = {}) {
   window.scrollTo?.(0, 0);
 }
 
+// Abre uma página dentro de outra aba, com a raiz da aba embaixo. openIn("health", "health") volta à raiz.
 export function openIn(tab, name, params = {}) {
   const { stacks } = nav.value;
   sheet.value = null;
@@ -37,6 +38,8 @@ export function switchTab(tab) {
   window.scrollTo?.(0, 0);
 }
 
+// Voltar: fecha o que está por cima (confirmação, folha, busca, treino), depois desempilha a aba,
+// depois volta para a Início. Na raiz da Início devolve false e o Android fecha o app.
 export function back() {
   if (confirmState.value) { confirmState.value = null; return true; }
   if (sheet.value) { sheet.value = null; return true; }
@@ -47,7 +50,7 @@ export function back() {
     nav.value = { tab, stacks: { ...stacks, [tab]: stacks[tab].slice(0, -1) } };
     return true;
   }
-  if (tab !== "home") { nav.value = { tab: "home", stacks }; return true; }
+  if (tab !== "home") { nav.value = { tab: "home", stacks }; window.scrollTo?.(0, 0); return true; }
   return false;
 }
 
@@ -61,7 +64,7 @@ export function toast(message, undo) {
 export const openSheet = (render, title) => { sheet.value = { render, title }; };
 export const closeSheet = () => { sheet.value = null; };
 
-// Folha de confirmação (substitui confirm()).
+// Folha de confirmação (substitui confirm()). O título nomeia o que será afetado; Cancelar recebe o foco.
 export function confirm({ title, text, action, danger = false, onConfirm }) {
   confirmState.value = { title, text, action, danger, onConfirm };
 }

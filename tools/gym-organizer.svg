@@ -1,13 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <defs>
-    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#A78BFA"/>
-      <stop offset="100%" stop-color="#5555D9"/>
-    </linearGradient>
-  </defs>
-  <path d="M128 20 224 76 224 180 128 236 32 180 32 76Z"
-        fill="#24213F" stroke="#49416F" stroke-width="5" stroke-linejoin="round"/>
-  <path d="M166 75 128 53 65 89 65 167 128 203 184 171 184 125 128 125"
-        fill="none" stroke="url(#g)" stroke-width="23" stroke-linecap="square" stroke-linejoin="bevel"/>
-  <path d="M128 125H184" stroke="#A78BFA" stroke-width="23" stroke-linecap="square"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" role="img" aria-labelledby="t"><title id="t">Gym Organizer — ícone-mestre</title><!-- Grade do ícone adaptativo Android: 108x108, zona segura = círculo de 66 no centro; a área visível típica é o recorte central 72x72 (viewBox 18 18 72 72). --><rect width="108" height="108" fill="#0F1013"/><path d="M34,32H39.2A2,2 0 0 1 41.2,34V39.2A2,2 0 0 1 39.2,41.2H34A2,2 0 0 1 32,39.2V34A2,2 0 0 1 34,32ZM45.6,32H50.8A2,2 0 0 1 52.8,34V39.2A2,2 0 0 1 50.8,41.2H45.6A2,2 0 0 1 43.6,39.2V34A2,2 0 0 1 45.6,32ZM57.2,32H62.4A2,2 0 0 1 64.4,34V39.2A2,2 0 0 1 62.4,41.2H57.2A2,2 0 0 1 55.2,39.2V34A2,2 0 0 1 57.2,32ZM68.8,32H74A2,2 0 0 1 76,34V39.2A2,2 0 0 1 74,41.2H68.8A2,2 0 0 1 66.8,39.2V34A2,2 0 0 1 68.8,32ZM34,43.6H39.2A2,2 0 0 1 41.2,45.6V50.8A2,2 0 0 1 39.2,52.8H34A2,2 0 0 1 32,50.8V45.6A2,2 0 0 1 34,43.6ZM34,55.2H39.2A2,2 0 0 1 41.2,57.2V62.4A2,2 0 0 1 39.2,64.4H34A2,2 0 0 1 32,62.4V57.2A2,2 0 0 1 34,55.2ZM68.8,55.2H74A2,2 0 0 1 76,57.2V62.4A2,2 0 0 1 74,64.4H68.8A2,2 0 0 1 66.8,62.4V57.2A2,2 0 0 1 68.8,55.2ZM34,66.8H39.2A2,2 0 0 1 41.2,68.8V74A2,2 0 0 1 39.2,76H34A2,2 0 0 1 32,74V68.8A2,2 0 0 1 34,66.8ZM45.6,66.8H50.8A2,2 0 0 1 52.8,68.8V74A2,2 0 0 1 50.8,76H45.6A2,2 0 0 1 43.6,74V68.8A2,2 0 0 1 45.6,66.8ZM57.2,66.8H62.4A2,2 0 0 1 64.4,68.8V74A2,2 0 0 1 62.4,76H57.2A2,2 0 0 1 55.2,74V68.8A2,2 0 0 1 57.2,66.8ZM68.8,66.8H74A2,2 0 0 1 76,68.8V74A2,2 0 0 1 74,76H68.8A2,2 0 0 1 66.8,74V68.8A2,2 0 0 1 68.8,66.8Z" fill="#C7F464"/><path d="M54.92,59.8A4.88,4.88 0 1 1 64.68,59.8A4.88,4.88 0 1 1 54.92,59.8Z" fill="#5EEAD4"/></svg>

@@ -2,19 +2,63 @@ plugins {
     id 'com.android.application' version '8.9.2'
 }
 
+// Assinatura de release: keystore.properties na raiz (fora do git) com
+// storeFile, storePassword, keyAlias e keyPassword. Sem o arquivo, o release sai sem assinatura.
+def keystoreProperties = new Properties()
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+if (keystorePropertiesFile.isFile()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+def hasReleaseKey = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].every {
+    keystoreProperties.getProperty(it)?.trim()
+}
+
 android {
     namespace 'com.gymorganizer.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.gymorganizer.app'
         minSdk 26
-        targetSdk 35
-        versionCode 11
-        versionName '0.5.0'
+        targetSdk 36
+        versionCode 12
+        versionName '0.6.0'
+    }
+
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile rootProject.file(keystoreProperties.getProperty('storeFile').trim())
+                storePassword keystoreProperties.getProperty('storePassword')
+                keyAlias keystoreProperties.getProperty('keyAlias').trim()
+                keyPassword keystoreProperties.getProperty('keyPassword')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        // Erros de lint quebram o build; avisos ficam no relatório (build/reports/lint-results-*.html).
+        abortOnError true
+        checkReleaseBuilds true
+        warningsAsErrors false
     }
 }
 
 dependencies {
     implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
+    testImplementation 'junit:junit:4.13.2'
 }

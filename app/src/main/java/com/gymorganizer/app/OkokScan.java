@@ -189,7 +189,11 @@ final class OkokScan {
         activeScale = null;
         handler.removeCallbacksAndMessages(null);
         if (active != null && scanner != null) {
-            try { scanner.stopScan(active); } catch (RuntimeException ignored) { }
+            try {
+                scanner.stopScan(active);
+            } catch (SecurityException revoked) {
+                // Permissão de Bluetooth revogada durante a busca: a busca já parou.
+            } catch (RuntimeException ignored) { }
         }
         scanner = null;
         if (dialog != null) { dialog.dismiss(); dialog = null; }

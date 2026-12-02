@@ -44,11 +44,12 @@ export function LineChart({ points, unit = "kg", fmt = num1, height = 170, recor
   );
 }
 
-// Barras (volume semanal). A barra da semana atual fica mais clara porque ainda está em andamento.
-export function BarChart({ bars, unit = "kg", fmt = num0, height = 150 }) {
+// Barras (volume semanal, horas de sono). Com `dimLast`, a última barra fica mais clara porque o período
+// ainda está em andamento. `goal` desenha uma guia tracejada; `tone` "health" pinta de verde-água.
+export function BarChart({ bars, unit = "kg", fmt = num0, height = 150, tone = "", dimLast = true, goal = null, label = "Gráfico de barras" }) {
   const [hover, setHover] = useState(null);
   const H = height, L = 40, R = 4, T = 10, B = 22;
-  const max = Math.max(...bars.map((b) => b.y), 1);
+  const max = Math.max(...bars.map((b) => b.y), goal ? goal * 1.1 : 0, 1);
   const step = niceStep(max / 3);
   const ticks = []; for (let t = 0; t <= max + 1e-6; t += step) ticks.push(t);
   const top = Math.max(max, ticks.at(-1));
@@ -60,18 +61,19 @@ export function BarChart({ bars, unit = "kg", fmt = num0, height = 150 }) {
     setHover({ i: Math.min(bars.length - 1, Math.max(0, Math.floor((sx - L) / bw))), w: rect.width });
   };
   return (
-    <div class="chart">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Gráfico de barras">
+    <div class={`chart ${tone}`}>
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
         {ticks.map((t) => <g key={t}><line class="grid" x1={L} x2={W - R} y1={Y(t)} y2={Y(t)} /><text class="axis" x={L - 6} y={Y(t) + 4} text-anchor="end">{t >= 1000 ? `${num0(t / 1000)} mil` : num0(t)}</text></g>)}
         {bars.map((b, i) => {
           const x = L + i * bw + 1, w = bw - 2, y = Y(b.y), hh = H - B - y, r = Math.min(4, w / 2, hh);
           return (
             <g key={i}>
-              {hh > 0 && <path class={`bar${i === bars.length - 1 ? " dim" : ""}`} d={`M${x},${H - B}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${H - B}Z`} />}
+              {hh > 0 && <path class={`bar${dimLast && i === bars.length - 1 ? " dim" : ""}${goal && b.y < goal ? " under" : ""}`} d={`M${x},${H - B}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${H - B}Z`} />}
               {i % 2 === bars.length % 2 ? null : <text class="axis" x={x + w / 2} y={H - 6} text-anchor="middle">{b.label}</text>}
             </g>
           );
         })}
+        {goal && <g><line class="goal" x1={L} x2={W - R} y1={Y(goal)} y2={Y(goal)} /><text class="axis goal-text" x={W - R} y={Y(goal) - 5} text-anchor="end">meta {fmt(goal)} {unit}</text></g>}
         <rect x={L} y="0" width={W - L - R} height={H} fill="transparent" onPointerMove={pick} onPointerDown={pick} onPointerLeave={() => setHover(null)} />
       </svg>
       {hover && <div class="tip" style={`left:${Math.min(Math.max(((L + (hover.i + 0.5) * bw) / W) * hover.w, 60), hover.w - 60)}px;top:${(Y(bars[hover.i].y) / W) * hover.w - 6}px`}><b>{fmt(bars[hover.i].y)} {unit}</b> · {bars[hover.i].tip}</div>}

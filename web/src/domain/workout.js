@@ -166,6 +166,14 @@ export function finishWorkout(active, { id, nameOf, musclesOf, note = "", now = 
     program: active.program ?? null, ended: now, seconds: Math.max(0, Math.floor((now - active.started) / 1000)),
     sets: 0, exercises: 0, total: active.checked.flat().length, exerciseTotal: active.plan.exercises.length, records
   };
+  // Ficha de origem (a original, quando o treino veio da cópia de uma semana do mesociclo) e o mesociclo,
+  // para detectWeek() reconhecer a sessão mesmo que a ficha mude de nome.
+  const planId = active.plan.sourcePlanId ?? active.plan.id ?? null;
+  if (planId) session.planId = planId;
+  if (active.plan.mesocycleId) {
+    session.mesocycleId = active.plan.mesocycleId;
+    if (active.plan.mesoWeek) session.mesoWeek = active.plan.mesoWeek;
+  }
   session.sets = sessionSetCount(session) + records.reduce((n, r) => n + r.sets.filter((s) => s.kind === "warmup").length, 0);
   session.exercises = active.checked.filter((row) => row.length && row.every(Boolean)).length;
   if (note.trim()) session.note = note.trim();

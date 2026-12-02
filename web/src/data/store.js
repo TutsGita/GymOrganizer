@@ -3,7 +3,7 @@
 import { signal, computed } from "@preact/signals";
 import { openDatabase } from "./db.js";
 import { migrateLegacyStorage, writeStores } from "./legacy.js";
-import { createRepos } from "./repos/index.js";
+import { createRepos, deleteReminder } from "./repos/index.js";
 import { legacyChanged, loadStores, markLegacy, resyncFromLegacy, writeMirror } from "./sync.js";
 import { exportBackup, importBackup, parseBackup } from "./backup/backup.js";
 import { STORES } from "./schema.js";
@@ -33,6 +33,12 @@ export const myPrograms = computed(() => (data.value?.programs || []).filter((p)
 export const myMeasurements = computed(() => (data.value?.measurements || []).filter((m) => m.profileId === activeProfileId.value).sort((a, b) => a.date.localeCompare(b.date)));
 export const activeWorkout = computed(() => (data.value?.activeSession || []).find((s) => s.key === "current") || null);
 export const myWellness = computed(() => (data.value?.wellness || []).find((w) => w.profileId === activeProfileId.value)?.data || {});
+// v3: lembretes, doses, sono e mesociclos do perfil ativo.
+const ofActiveProfile = (store) => (data.value?.[store] || []).filter((r) => r.profileId === activeProfileId.value);
+export const myReminders = computed(() => ofActiveProfile("reminders").sort((a, b) => (b.active !== false) - (a.active !== false) || String(a.name).localeCompare(String(b.name))));
+export const myReminderLog = computed(() => ofActiveProfile("reminderLog").sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)));
+export const mySleep = computed(() => ofActiveProfile("sleep").sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? ""))));
+export const myMesocycles = computed(() => ofActiveProfile("mesocycles").sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)));
 
 function withTimeout(promise, ms) {
   return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("tempo esgotado")), ms))]);
@@ -119,6 +125,21 @@ export async function remove(store, key) {
 }
 
 export const setSetting = (key, value) => put("settings", { key, value });
+
+// Apaga o lembrete junto com o registro de doses dele.
+// Se o IndexedDB falhar, a memória volta ao que era (o lembrete reaparece) e o erro sobe.
+export async function removeReminder(id) {
+  const before = { reminders: data.value.reminders || [], reminderLog: data.value.reminderLog || [] };
+  data.value = { ...data.value, reminders: before.reminders.filter((r) => r.id !== id), reminderLog: before.reminderLog.filter((l) => l.reminderId !== id) };
+  scheduleMirror();
+  try { await deleteReminder(db, id); }
+  catch (error) {
+    data.value = { ...data.value, ...before };
+    scheduleMirror();
+    storageWarning.value = "Falha ao apagar o lembrete: " + (error?.message || error);
+    throw error;
+  }
+}
 
 export async function backupJson(appVersion) {
   flushMirror();

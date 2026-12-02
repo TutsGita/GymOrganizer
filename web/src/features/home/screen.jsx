@@ -1,26 +1,26 @@
-import { activeProfile, myMeasurements, myPlans, myPrograms, mySessions, myWellness, settings, data } from "../../data/store.js";
+import { useEffect } from "preact/hooks";
+import { activeProfile, myMeasurements, myPlans, mySessions, myWellness, settings, data } from "../../data/store.js";
 import { open, openIn, openSheet, paletteOpen } from "../../app/router.js";
-import { addWater, startPlan, waterTotal } from "../../app/actions.js";
+import { addWater, syncMesocycles, waterTotal } from "../../app/actions.js";
 import { Icon } from "../../ui/icons.jsx";
 import { Row, Section, Tile, TopBar } from "../../ui/kit.jsx";
 import { localDate, longDate, relativeDay } from "../../core/dates.js";
 import { formatKg, num1, plural } from "../../core/numbers.js";
-import { nextSlot, resolvePlan, slotLabel } from "../../domain/programs.js";
+import { slotLabel } from "../../domain/programs.js";
 import { weekDots, sortDesc, sessionTime } from "../../domain/stats.js";
 import { exerciseName } from "../../catalog/catalog.js";
 import { RECORD_LABELS, recordsBroken } from "../../domain/records.js";
 import { WeightSheet } from "../profile/WeightSheet.jsx";
+import { HealthTodayCard } from "../health/HomeCard.jsx";
+import { CoachCard } from "../coach/CoachCard.jsx";
+import { RecoveryStrip } from "../coach/Recovery.jsx";
+import { activeMesocycles, refreshClock } from "../coach/state.js";
+import { mesoOf, nextWorkout, startNext } from "./next.js";
+import "../coach/coach.css";
+
+export { nextWorkout };
 
 const LETTERS = ["S", "T", "Q", "Q", "S", "S", "D"];
-
-export function nextWorkout() {
-  for (const program of myPrograms.value) {
-    const index = nextSlot(program);
-    const plan = resolvePlan(data.value.plans, program.slots?.[index], program.profileId);
-    return { program, index, plan };
-  }
-  return null;
-}
 
 function recentRecords(sessions) {
   const sorted = sortDesc(sessions);
@@ -36,7 +36,48 @@ function recentRecords(sessions) {
   return out;
 }
 
+// Última sessão da ficha (pelo planId gravado ou pelo nome, para sessões antigas).
+const lastOf = (sessions, plan) => plan && sortDesc(sessions).find((s) => s.planId === plan.id || s.name === plan.name);
+
+function NextCard({ next, sessions, now }) {
+  // Sem rotina, mas com mesociclo ativo: o próximo treino é a ficha periodizada.
+  const lone = !next?.plan && activeMesocycles.value[0];
+  const plan = next?.plan || (lone && data.value.plans.find((p) => p.id === lone.planId)) || null;
+  if (!plan) {
+    return (
+      <section class="next">
+        <h2>{myPlans.value.length ? "Escolha um treino" : "Monte sua primeira ficha"}</h2>
+        <p class="small muted">{myPlans.value.length ? "Crie uma rotina para o app sugerir a próxima ficha." : "Escolha os exercícios, as séries e as cargas. O resto o app acompanha."}</p>
+        <button class="btn primary wide" type="button" onClick={() => (myPlans.value.length ? openIn("train", "train") : openIn("train", "plan-edit", {}))}>
+          <Icon name={myPlans.value.length ? "dumbbell" : "plus"} /> {myPlans.value.length ? "Ver fichas" : "Criar ficha"}
+        </button>
+      </section>
+    );
+  }
+  const meso = mesoOf(plan);
+  const week = meso?.weekPlan?.[meso.currentWeek - 1];
+  const last = lastOf(sessions, plan);
+  return (
+    <section class="next">
+      <div class="section-head"><span class="label">Próximo treino{next?.program ? ` · ${next.program.name}` : " · Mesociclo"}</span>{next?.program && <span class="tag">{slotLabel(next.program.mode, next.index)}</span>}</div>
+      <div>
+        <h2>{plan.name}</h2>
+        {meso && (
+          <button type="button" class="co-meso-line" style="min-height:44px" onClick={() => open("mesocycle", { id: meso.id })}>
+            <Icon name="cycle" /><span><strong>Semana {meso.currentWeek} de {meso.weeks}</strong>{week ? ` · ${week.label}` : ""}</span><Icon name="right" class="chev" />
+          </button>
+        )}
+        <p class="small muted">{plural(plan.exercises.length, "exercício", "exercícios")}{last ? ` · última vez ${relativeDay(sessionTime(last), now)}` : ""}</p>
+      </div>
+      <div class="exlist small muted">{plan.exercises.slice(0, 4).map((e, i) => <span key={i}>{e.sets} × {exerciseName(e.id)}</span>)}{plan.exercises.length > 4 && <span>e mais {plan.exercises.length - 4}</span>}</div>
+      <button class="btn primary wide" type="button" onClick={() => startNext(next?.plan ? next : { plan, program: null })}><Icon name="play" /> {meso ? `Iniciar semana ${meso.currentWeek}` : "Iniciar treino"}</button>
+      <button class="ghost" type="button" onClick={() => openIn("train", "train")}>Escolher outra ficha</button>
+    </section>
+  );
+}
+
 export function HomeScreen() {
+  useEffect(() => { refreshClock(); syncMesocycles().catch(() => {}); }, []);
   const now = Date.now();
   const sessions = mySessions.value;
   const next = nextWorkout();
@@ -50,33 +91,16 @@ export function HomeScreen() {
   const waterGoal = wellness.waterTargets?.[today] || wellness.waterGoal || 2000;
   const note = settings.value.dayNotes?.[today];
   const records = recentRecords(sessions);
-  const lastOf = (plan) => plan && sortDesc(sessions).find((s) => s.name === plan.name);
   const showWater = settings.value.modules?.water !== false;
 
   return (
     <div class="view">
       <TopBar root title={<span class="hello"><span class="small muted">{longDate(now)}</span><span>Olá, {activeProfile.value?.name || "você"}</span></span>} />
 
-      {next?.plan ? (
-        <section class="next">
-          <div class="section-head"><span class="label">Próximo treino · {next.program.name}</span><span class="tag">{slotLabel(next.program.mode, next.index)}</span></div>
-          <div>
-            <h2>{next.plan.name}</h2>
-            <p class="small muted">{plural(next.plan.exercises.length, "exercício", "exercícios")}{lastOf(next.plan) ? ` · última vez ${relativeDay(sessionTime(lastOf(next.plan)), now)}` : ""}</p>
-          </div>
-          <div class="exlist small muted">{next.plan.exercises.slice(0, 4).map((e, i) => <span key={i}>{e.sets} × {exerciseName(e.id)}</span>)}{next.plan.exercises.length > 4 && <span>e mais {next.plan.exercises.length - 4}</span>}</div>
-          <button class="btn primary wide" type="button" onClick={() => startPlan(next.plan, { id: next.program.id, mode: next.program.mode, index: next.index, slots: [...next.program.slots] })}><Icon name="play" /> Iniciar treino</button>
-          <button class="ghost" type="button" onClick={() => openIn("train", "train")}>Escolher outra ficha</button>
-        </section>
-      ) : (
-        <section class="next">
-          <h2>{myPlans.value.length ? "Escolha um treino" : "Monte sua primeira ficha"}</h2>
-          <p class="small muted">{myPlans.value.length ? "Crie uma rotina para o app sugerir a próxima ficha." : "Escolha os exercícios, as séries e as cargas. O resto o app acompanha."}</p>
-          <button class="btn primary wide" type="button" onClick={() => (myPlans.value.length ? openIn("train", "train") : openIn("train", "plan-edit", {}))}>
-            <Icon name={myPlans.value.length ? "dumbbell" : "plus"} /> {myPlans.value.length ? "Ver fichas" : "Criar ficha"}
-          </button>
-        </section>
-      )}
+      <NextCard next={next} sessions={sessions} now={now} />
+      <HealthTodayCard />
+      <CoachCard />
+      <RecoveryStrip />
 
       <Section label="Semana" end={<span class="small muted num">{trained} de {goal}</span>}>
         <div class="week">

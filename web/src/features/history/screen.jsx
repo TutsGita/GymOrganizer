@@ -1,7 +1,9 @@
 import { Fragment } from "preact";
 import { useState } from "preact/hooks";
-import { activeWorkout, data, myMeasurements, mySessions, myWellness, settings } from "../../data/store.js";
-import { back, confirm, open, openSheet, toast, replace } from "../../app/router.js";
+import { activeWorkout, data, myMeasurements, mySessions, mySleep, myWellness, settings } from "../../data/store.js";
+import { formatDuration, sleepMinutes } from "../../domain/sleep.js";
+import { QUALITY_WORDS } from "../health/util.js";
+import { back, confirm, open, openIn, openSheet, toast, replace } from "../../app/router.js";
 import { savePlan, setNote, startPlan, waterTotal } from "../../app/actions.js";
 import { remove, put } from "../../data/store.js";
 import { Icon } from "../../ui/icons.jsx";
@@ -48,7 +50,9 @@ export function HistoryScreen() {
       </Section>
       {months.length > 1 && <Chips scroll label="Mês" value={month} onChange={setMonth} options={[["all", "Tudo"], ...months.map((m) => [m, monthLabel(fromKey(m + "-01")).replace(/ de \d+$/, (x) => (m.slice(0, 4) === String(new Date().getFullYear()) ? "" : x))])]} />}
       {shown.length ? <div class="section">{shown.slice(0, 80).map((s) => <SessionCard key={s.id} session={s} />)}</div>
-        : <Empty text="Seus treinos concluídos aparecem aqui, com volume, duração e recordes." />}
+        : month === "all"
+          ? <Empty title="Nenhum treino concluído" text="Cada treino que você terminar entra aqui, com volume, duração e recordes." action={<button class="btn primary" type="button" onClick={() => openIn("train", "train")}><Icon name="dumbbell" /> Escolher uma ficha</button>} />
+          : <Empty mark={false} title="Nenhum treino neste mês" text="Escolha outro mês ou veja tudo." action={<button class="btn" type="button" onClick={() => setMonth("all")}>Ver todos os meses</button>} />}
       {shown.length > 80 && <p class="small faint">Mostrando os 80 mais recentes. Use o filtro por mês para ver os anteriores.</p>}
     </div>
   );
@@ -58,7 +62,7 @@ const KIND = { warmup: "A", drop: "D", failure: "F" };
 
 export function SessionPage({ id }) {
   const session = data.value.sessions.find((s) => s.id === id);
-  if (!session) return <div class="view"><TopBar title="Sessão" /><Empty text="Esta sessão não existe mais." /></div>;
+  if (!session) return <div class="view"><TopBar title="Sessão" /><Empty title="Sessão não encontrada" text="Ela foi excluída ou pertence a outro perfil." action={<button class="btn" type="button" onClick={back}>Voltar</button>} /></div>;
   const others = mySessions.value.filter((s) => s.id !== id && sessionTime(s) < sessionTime(session));
   const broken = recordsBroken(session, others);
   const day = localDate(sessionTime(session));
@@ -119,6 +123,7 @@ export function DayPage({ day }) {
   const time = fromKey(day).getTime();
   const go = (delta) => replace("day", { day: localDate(time + delta * DAY_MS + 3 * 3600e3) });
   const isFuture = time > Date.now();
+  const night = mySleep.value.find((e) => e.date === day);
   return (
     <div class="view" key={day}>
       <TopBar title={new Date(time).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "")} action={<>
@@ -128,9 +133,12 @@ export function DayPage({ day }) {
       <Section label="Treinos">
         {sessions.length ? <div class="section">{sessions.map((s) => <SessionCard key={s.id} session={s} />)}</div> : <p class="small muted">Nenhum treino neste dia.</p>}
       </Section>
-      <Section label="Corpo e água">
+      <Section label="Corpo, sono e água">
         <div class="group">
           <Row lead={<Tile icon="scale" />} title={weight?.weight ? formatKg(weight.weight) : "Sem pesagem"} meta={weight?.impedance ? `Impedância ${num0(weight.impedance)} Ω` : "Peso"} onClick={isFuture ? undefined : () => openSheet((close) => <WeightSheet day={day} onDone={close} />, "Registrar peso")} />
+          <Row lead={<Tile icon="moon" tone={night ? "health" : ""} />} title={night ? `${formatDuration(sleepMinutes(night))} de sono` : "Sem registro de sono"}
+            meta={night ? `${night.bedtime} → ${night.wake} · ${QUALITY_WORDS[night.quality] || "sem nota"}` : "A noite que terminou neste dia"}
+            onClick={isFuture ? undefined : () => open("sleep-edit", night ? { id: night.id } : { date: day })} />
           <Row lead={<Tile icon="drop" />} title={`${num1(water / 1000)} L de água`} />
         </div>
       </Section>

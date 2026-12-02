@@ -9,8 +9,14 @@
 // - Fichas são por perfil (decisão do Arthur, 28/11/2026). Toda ficha e rotina existente vai para o
 //   perfil ativo. Se outro perfil já treinou com uma ficha (mesmo nome no histórico), ele recebe uma
 //   cópia própria, para não perder acesso a ela.
+// - Stores que o app legado não conhece (lembretes, doses, sono, mesociclos; ver MIRRORED_STORES) vão no
+//   blob dentro de `v2.collections` = { <store>: [registros] }. O app legado preserva `v2` como está, então
+//   elas sobrevivem ao espelho, ao backup automático do Android (que só copia o Local Storage) e à releitura.
+
+import { MIRRORED_STORES } from "../schema.js";
 
 export const LEGACY_DEFAULT_PROFILE = "personal";
+export const COLLECTIONS_KEY = "collections";
 
 const PROFILE_SPLIT_KEYS = ["weights", "impedance", "wellness", "outdoorActivities"];
 const KNOWN_TOP_KEYS = new Set([
@@ -19,7 +25,9 @@ const KNOWN_TOP_KEYS = new Set([
 
 // Ajustes que só a interface nova usa (tema, notas, metas). No blob v1 ficam em `v2`, que o app legado
 // preserva como está; nas stores viram registros comuns de `settings`.
-export const CORE_SETTINGS = new Set(["activeProfileId", "rest", "legacyExtra", "migration"]);
+// `collections` é reservado para as stores espelhadas; `collectionsExtra` guarda coleções desconhecidas
+// (de uma versão mais nova) para devolvê-las intactas.
+export const CORE_SETTINGS = new Set(["activeProfileId", "rest", "legacyExtra", "migration", COLLECTIONS_KEY, "collectionsExtra"]);
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const clone = (value) => (value === undefined ? undefined : JSON.parse(JSON.stringify(value)));
@@ -39,7 +47,35 @@ export function normalizeV1(input) {
   if (!Object.hasOwn(blob.scaleProfiles, blob.scaleProfileId)) blob.scaleProfileId = Object.keys(blob.scaleProfiles)[0];
   if (!Array.isArray(blob.programs)) blob.programs = [];
   if (!Array.isArray(blob.custom)) blob.custom = [];
+  normalizeCollections(blob);
   return blob;
+}
+
+// Forma canônica de `v2.collections`: sem coleções vazias e sem objetos vazios (é o que toLegacyV1 grava).
+function normalizeCollections(blob) {
+  if (!isObject(blob.v2)) return;
+  const collections = blob.v2[COLLECTIONS_KEY];
+  if (isObject(collections)) {
+    for (const name of MIRRORED_STORES) {
+      if (Array.isArray(collections[name]) && !collections[name].length) delete collections[name];
+    }
+    if (!Object.keys(collections).length) delete blob.v2[COLLECTIONS_KEY];
+  }
+  if (!Object.keys(blob.v2).length) delete blob.v2;
+}
+
+// Separa `v2.collections` em stores. Coleção desconhecida (ou fora do formato) fica em `extra`, intacta.
+function splitCollections(v2) {
+  const stores = Object.fromEntries(MIRRORED_STORES.map((name) => [name, []]));
+  const extra = {};
+  const collections = isObject(v2) ? v2[COLLECTIONS_KEY] : undefined;
+  if (isObject(collections)) {
+    for (const [name, value] of Object.entries(collections)) {
+      if (MIRRORED_STORES.includes(name) && Array.isArray(value)) stores[name] = clone(value);
+      else extra[name] = value;
+    }
+  }
+  return { stores, extra };
 }
 
 function uniqueId(base, used) {
@@ -130,12 +166,14 @@ export function migrateV1toV2(input) {
   if (isObject(blob.v2)) {
     for (const [key, value] of Object.entries(blob.v2)) if (!CORE_SETTINGS.has(key)) settings.push({ key, value });
   }
+  const collections = splitCollections(blob.v2);
+  if (Object.keys(collections.extra).length) settings.push({ key: "collectionsExtra", value: collections.extra });
 
   const activeSession = isObject(blob.active)
     ? [{ key: "current", ...blob.active, profileId: blob.active.profileId || activeProfileId, legacyHadProfile: Object.hasOwn(blob.active, "profileId") }]
     : [];
 
-  return { profiles, plans, programs, sessions, activeSession, measurements, wellness, activities, customExercises, settings };
+  return { profiles, plans, programs, sessions, activeSession, measurements, wellness, activities, customExercises, settings, ...collections.stores };
 }
 
 const byOrder = (a, b) => (a.order ?? 0) - (b.order ?? 0);
@@ -209,6 +247,9 @@ export function toLegacyV1(stores, { mirror = false } = {}) {
   Object.assign(blob, settings.legacyExtra || {});
   const v2 = {};
   for (const [key, value] of Object.entries(settings)) if (!CORE_SETTINGS.has(key)) v2[key] = value;
+  const collections = { ...(isObject(settings.collectionsExtra) ? settings.collectionsExtra : {}) };
+  for (const name of MIRRORED_STORES) if ((stores[name] || []).length) collections[name] = stores[name];
+  if (Object.keys(collections).length) v2[COLLECTIONS_KEY] = collections;
   if (Object.keys(v2).length) blob.v2 = v2;
   return blob;
 }

@@ -1,5 +1,7 @@
 package com.gymorganizer.app;
 
+import org.junit.Test;
+
 import java.util.HexFormat;
 import java.util.Arrays;
 
@@ -10,6 +12,11 @@ public final class ScalePacketsTest {
     }
     private static void reject(double[] actual) {
         if (actual != null) throw new AssertionError("Unexpected reading: " + Arrays.toString(actual));
+    }
+
+    @Test
+    public void decodesScalePackets() {
+        main(new String[0]);
     }
 
     public static void main(String[] args) {

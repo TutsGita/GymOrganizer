@@ -1,15 +1,22 @@
 package com.gymorganizer.app;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
+import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.Settings;
 import android.view.WindowInsets;
 import android.view.RoundedCorner;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebSettings;
 import android.webkit.WebViewRenderProcess;
 import android.webkit.WebViewRenderProcessClient;
 import android.widget.FrameLayout;
@@ -20,8 +27,13 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 import org.json.JSONTokener;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 
 public final class MainActivity extends Activity {
+    /** Rota pedida por widget ou notificação: "workout" ou "health". */
+    static final String EXTRA_ROUTE = "com.gymorganizer.app.ROUTE";
+    private static final String APP_PAGES = "file:///android_asset/";
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private WebView view;
     private FrameLayout safeArea;
@@ -31,8 +43,11 @@ public final class MainActivity extends Activity {
     private Runnable recoverRenderer;
     private static long lastRendererRestart;
     private OkokScan scale;
-    private AppUpdates updates;
     private WellnessBridge wellness;
+    /** As interfaces JavaScript só respondem enquanto a página principal for do próprio app. */
+    private volatile boolean trustedPage;
+    private final AtomicReference<String> pendingRoute = new AtomicReference<>();
+    private boolean notificationRequestPending;
     private static final int EXPORT_CARD = 28;
     private static final int EXPORT_PLAN = 29;
     private static final int EXPORT_BACKUP = 30;
@@ -45,29 +60,45 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
-        updates = new AppUpdates(this);
+        if (state == null) takeRoute(getIntent());
+        else if (getIntent() != null) getIntent().removeExtra(EXTRA_ROUTE);
+        // Depuração remota do WebView (chrome://inspect) só em build de depuração.
+        WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         view = new WebView(this);
-        wellness = new WellnessBridge(this, view);
+        wellness = new WellnessBridge(this, view, () -> trustedPage);
         view.addJavascriptInterface(wellness, "GymWellness");
         view.addJavascriptInterface(new PlanExporter(), "GymPlan");
         view.addJavascriptInterface(new BackupBridge(), "GymBackup");
-        view.setBackgroundColor(0xff161618);
+        view.addJavascriptInterface(new RemindersBridge(), "GymReminders");
+        view.addJavascriptInterface(new WidgetsBridge(), "GymWidgets");
+        view.setBackgroundColor(0xff0f1013);
         view.addJavascriptInterface(new ScreenAppearance(), "GymScreen");
         if (android.os.Build.VERSION.SDK_INT >= 35) {
             view.setRequestedFrameRate(View.REQUESTED_FRAME_RATE_CATEGORY_HIGH);
         }
         if (android.os.Build.VERSION.SDK_INT >= 29) watchRenderer();
-        view.getSettings().setJavaScriptEnabled(true);
-        view.getSettings().setDomStorageEnabled(true);
-        view.getSettings().setAllowFileAccess(false);
-        view.getSettings().setAllowContentAccess(false);
-        view.getSettings().setBlockNetworkLoads(true);
+        WebSettings settings = view.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(false);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setGeolocationEnabled(false);
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        settings.setBlockNetworkLoads(true);
         scale = new OkokScan(this, (status, message, mass, impedance) -> view.evaluateJavascript(
             "window.showScaleStatus(" + JSONObject.quote(status) + "," + JSONObject.quote(message)
                 + "," + mass + "," + impedance + ")", null));
         view.setWebViewClient(new WebViewClient() {
             @Override
+            public void onPageStarted(WebView webView, String url, Bitmap favicon) {
+                trustedPage = isAppPage(url);
+            }
+
+            @Override
             public void onPageFinished(WebView webView, String url) {
+                trustedPage = isAppPage(url);
                 applyNavigationInsets();
             }
 
@@ -99,14 +130,14 @@ public final class MainActivity extends Activity {
                 if (!request.isForMainFrame()) return true;
                 String url = request.getUrl().toString();
                 // A interface nova (ui/index.html) e as telas da interface anterior (index.html) se abrem uma à outra.
-                if (url.startsWith("file:///android_asset/") && !url.contains("..")) return false;
+                if (isAppPage(url)) return false;
                 if ("gym://okok/cancel".equals(url)) scale.stop();
                 if (request.hasGesture()) {
                     if ("gym://okok/scan".equals(url)) scale.request();
                     if ("gym://okok/diagnostic".equals(url)) scale.requestDiagnostic();
                     if ("gym://okok/weight".equals(url)) scale.confirmPending();
                     if ("gym://body-card/export".equals(url)) exportBodyCard();
-                    if ("gym://updates/check".equals(url)) updates.check(true);
+                    // gym://updates/check: sem efeito desde a 0.6 (atualizações só pela Google Play).
                     Uri target = request.getUrl();
                     if (url.matches("https://commons\\.wikimedia\\.org/wiki/File:[A-Za-z0-9_-]+\\.(?i:webm|jpg)")
                             || url.matches("https://wger\\.de/media/exercise-images/[A-Za-z0-9_./%()\\-]+")
@@ -127,7 +158,7 @@ public final class MainActivity extends Activity {
             }
         });
         safeArea = new FrameLayout(this);
-        safeArea.setBackgroundColor(0xff161618);
+        safeArea.setBackgroundColor(0xff0f1013);
         safeArea.addView(view);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             getWindow().setDecorFitsSystemWindows(false);
@@ -160,10 +191,126 @@ public final class MainActivity extends Activity {
             getWindow().setNavigationBarContrastEnforced(false);
         }
         getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        view.loadUrl("file:///android_asset/ui/index.html");
-        updates.check(false);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerBackCallback();
+        // Liberado antes do carregamento: os scripts da página podem rodar antes de onPageStarted.
+        trustedPage = true;
+        view.loadUrl(APP_PAGES + "ui/index.html");
     }
 
+    private static boolean isAppPage(String url) {
+        return url != null && url.startsWith(APP_PAGES) && !url.contains("..");
+    }
+
+    /** Guarda a rota pedida (só valores conhecidos) e a retira do Intent para não repetir. */
+    private void takeRoute(Intent intent) {
+        if (intent == null) return;
+        String route;
+        try {
+            route = intent.getStringExtra(EXTRA_ROUTE);
+            intent.removeExtra(EXTRA_ROUTE);
+        } catch (RuntimeException malformed) {
+            return;
+        }
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        if ("workout".equals(route) || "health".equals(route)) pendingRoute.set(route);
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        takeRoute(intent);
+        if (pendingRoute.get() != null && view != null) {
+            view.evaluateJavascript("window.dispatchEvent(new Event('gymroute'))", null);
+        }
+    }
+
+    private void rescheduleReminders() {
+        android.content.Context app = getApplicationContext();
+        new Thread(() -> Reminders.reschedule(app), "gym-reminders").start();
+    }
+
+    private void notifyPermissionResult(boolean granted) {
+        if (view == null || isFinishing() || isDestroyed()) return;
+        view.evaluateJavascript("(function(g){window.gymNotificationsResult&&window.gymNotificationsResult(g);"
+            + "window.dispatchEvent(new CustomEvent('gymnotifications',{detail:{granted:g}}));})(" + granted + ")", null);
+    }
+
+    /** window.GymReminders: lembretes de remédios e suplementos (veja Reminders). */
+    private final class RemindersBridge {
+        @JavascriptInterface
+        public int sync(String json) {
+            if (!trustedPage) return -1;
+            return Reminders.sync(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public boolean canNotify() {
+            return trustedPage && Reminders.allowed(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public void requestNotifications() {
+            if (!trustedPage) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || notificationRequestPending) return;
+                if (android.os.Build.VERSION.SDK_INT >= 33
+                        && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                    notificationRequestPending = true;
+                    requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, Reminders.PERMISSION);
+                } else {
+                    notifyPermissionResult(Reminders.allowed(MainActivity.this));
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void openAppNotificationSettings() {
+            if (!trustedPage) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                        .putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+                } catch (android.content.ActivityNotFoundException missing) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", getPackageName(), null)));
+                    } catch (android.content.ActivityNotFoundException ignored) { }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String pullEvents() {
+            if (!trustedPage) return "[]";
+            return Reminders.pullEvents(getApplicationContext());
+        }
+
+        @JavascriptInterface
+        public boolean markTaken(String id, String date, String time) {
+            if (!trustedPage) return false;
+            return Reminders.take(getApplicationContext(), id, date, time, false);
+        }
+    }
+
+    /** window.GymWidgets: dados dos widgets e rota pendente (widget/notificação). */
+    private final class WidgetsBridge {
+        @JavascriptInterface
+        public boolean update(String json) {
+            if (!trustedPage) return false;
+            return WidgetData.save(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public String consumeRoute() {
+            if (!trustedPage) return "";
+            String route = pendingRoute.getAndSet(null);
+            return route == null ? "" : route;
+        }
+    }
+
+    @android.annotation.TargetApi(31) // chamado só dentro de SDK_INT >= 31
     private static int cornerSideInset(WindowInsets insets, int position, int bottom, int side) {
         RoundedCorner corner = insets.getRoundedCorner(position);
         if (corner == null || bottom >= corner.getRadius()) return 0;
@@ -184,7 +331,7 @@ public final class MainActivity extends Activity {
     private final class ScreenAppearance {
         @android.webkit.JavascriptInterface
         public void apply(String top, String bottom) {
-            if (top == null || bottom == null || !top.matches("#[0-9a-fA-F]{6}") ||
+            if (!trustedPage || top == null || bottom == null || !top.matches("#[0-9a-fA-F]{6}") ||
                     !bottom.matches("#[0-9a-fA-F]{6}")) return;
             int statusColor = android.graphics.Color.parseColor(top);
             int navigationColor = android.graphics.Color.parseColor(bottom);
@@ -217,6 +364,7 @@ public final class MainActivity extends Activity {
         }
     }
 
+    @android.annotation.TargetApi(29) // chamado só dentro de SDK_INT >= 29
     private void watchRenderer() {
         view.setWebViewRenderProcessClient(new WebViewRenderProcessClient() {
             @Override
@@ -245,13 +393,13 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         foreground = true;
-        updates.onResume();
+        // A permissão de notificação pode ter mudado nas configurações do Android.
+        rescheduleReminders();
     }
 
     @Override
     protected void onPause() {
         foreground = false;
-        updates.onPause();
         cancelRendererRecovery();
         super.onPause();
     }
@@ -260,7 +408,17 @@ public final class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code == OkokScan.PERMISSION) scale.afterPermission();
-        if (code == WaterReminder.PERMISSION) wellness.afterReminderPermission();
+        if (code == WaterReminder.PERMISSION) {
+            wellness.afterReminderPermission();
+            rescheduleReminders();
+        }
+        if (code == Reminders.PERMISSION) {
+            notificationRequestPending = false;
+            boolean granted = Reminders.allowed(this);
+            if (granted) WaterReminder.schedule(this);
+            rescheduleReminders();
+            notifyPermissionResult(granted);
+        }
     }
 
     @Override
@@ -339,7 +497,7 @@ public final class MainActivity extends Activity {
     private final class PlanExporter {
         @android.webkit.JavascriptInterface
         public void exportPdf(String json) {
-            if (json == null || json.length() > 2_000_000) return;
+            if (!trustedPage || json == null || json.length() > 2_000_000) return;
             runOnUiThread(() -> {
                 if (pdfPlan != null || isFinishing() || isDestroyed()) return;
                 try {
@@ -376,12 +534,14 @@ public final class MainActivity extends Activity {
     private final class BackupBridge {
         @android.webkit.JavascriptInterface
         public void exportJson(String json, String filename) {
-            if (json == null || json.length() > MAX_BACKUP_BYTES) return;
+            if (!trustedPage || json == null || json.length() > MAX_BACKUP_BYTES) return;
+            if (filename != null && filename.length() > 120) filename = filename.substring(0, 120);
+            String requested = filename;
             byte[] bytes = json.getBytes(java.nio.charset.StandardCharsets.UTF_8);
             runOnUiThread(() -> {
                 if (backupData != null || isFinishing() || isDestroyed()) return;
                 backupData = bytes;
-                String name = filename == null ? "" : filename.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+                String name = requested == null ? "" : requested.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
                 Intent destination = new Intent(Intent.ACTION_CREATE_DOCUMENT)
                     .addCategory(Intent.CATEGORY_OPENABLE)
                     .setType("application/json")
@@ -397,6 +557,7 @@ public final class MainActivity extends Activity {
 
         @android.webkit.JavascriptInterface
         public void pickJson() {
+            if (!trustedPage) return;
             runOnUiThread(() -> {
                 if (isFinishing() || isDestroyed()) return;
                 Intent source = new Intent(Intent.ACTION_OPEN_DOCUMENT)
@@ -458,8 +619,20 @@ public final class MainActivity extends Activity {
         android.widget.Toast.makeText(this, message, android.widget.Toast.LENGTH_SHORT).show();
     }
 
+    /** Android 13+: com targetSdk 36 o Android 16 não chama mais onBackPressed (predictive back). */
+    @android.annotation.TargetApi(33) // chamado só dentro de SDK_INT >= 33
+    private void registerBackCallback() {
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+            android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+    }
+
+    @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
+        handleBack();
+    }
+
+    private void handleBack() {
         if (view == null) { finish(); return; }
         view.evaluateJavascript("window.gymBack ? window.gymBack() : false", result -> {
             if ("false".equals(result)) finish();

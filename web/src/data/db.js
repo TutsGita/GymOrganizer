@@ -1,14 +1,17 @@
 import { openDB } from "idb";
-import { DB_NAME, SCHEMA_VERSION, STORES } from "./schema.js";
+import { DB_NAME, SCHEMA_VERSION } from "./schema.js";
+import { createMissingStores, snapshotBeforeUpgrade } from "./migrations/v2-to-v3.js";
 
 // Abre (e cria, se preciso) o banco. Nos testes, "fake-indexeddb/auto" fornece o indexedDB global.
-export function openDatabase(name = DB_NAME) {
+// Banco novo: cria todas as stores. Banco de versão anterior (v2): cria só o que falta e, antes, guarda
+// uma cópia completa em `snapshots` (ver migrations/v2-to-v3.js).
+export function openDatabase(name = DB_NAME, { now = Date.now() } = {}) {
   return openDB(name, SCHEMA_VERSION, {
-    upgrade(db) {
-      for (const [store, spec] of Object.entries(STORES)) {
-        if (db.objectStoreNames.contains(store)) continue;
-        const created = db.createObjectStore(store, { keyPath: spec.keyPath, autoIncrement: Boolean(spec.autoIncrement) });
-        for (const [index, keyPath] of Object.entries(spec.indexes || {})) created.createIndex(index, keyPath);
+    upgrade(db, oldVersion, newVersion, tx) {
+      createMissingStores(db, tx);
+      if (oldVersion > 0 && oldVersion < newVersion) {
+        // Sem a cópia, nada muda: desfaz o upgrade e o banco segue na versão anterior.
+        snapshotBeforeUpgrade(db, tx, { oldVersion, newVersion, now }).catch(() => { try { tx.abort(); } catch { /* já desfeita */ } });
       }
     }
   });

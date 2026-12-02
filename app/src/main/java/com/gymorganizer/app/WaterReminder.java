@@ -77,7 +77,7 @@ public final class WaterReminder extends BroadcastReceiver {
         PendingIntent tap = PendingIntent.getActivity(context, ID,
             open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
         manager.notify(ID, new Notification.Builder(context, CHANNEL)
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setSmallIcon(R.drawable.ic_stat_gym)
             .setContentTitle("Hora de beber água")
             .setContentText("Registre o copo no Gym Organizer.")
             .setAutoCancel(true).setContentIntent(tap).build());

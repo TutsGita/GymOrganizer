@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/TutsGita/GymOrganizer/releases/latest"><img alt="Baixar APK" src="https://img.shields.io/badge/⬇_Baixar_APK-última_versão-7c3aed?style=for-the-badge"></a>
+  <a href="https://github.com/TutsGita/GymOrganizer/releases/latest"><img alt="Baixar APK" src="https://img.shields.io/badge/⬇_Baixar_APK-última_versão-C7F464?style=for-the-badge"></a>
 </p>
 
 <p align="center">

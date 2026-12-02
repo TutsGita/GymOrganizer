@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <!-- Widgets -->
+    <string name="widget_workout_label">Próximo treino</string>
+    <string name="widget_workout_description">Mostra a próxima ficha de treino. Toque para abrir o treino.</string>
+    <string name="widget_workout_heading">PRÓXIMO TREINO</string>
+    <string name="widget_workout_none">Nenhuma ficha ativa</string>
+    <string name="widget_workout_none_detail">Toque para montar seu treino.</string>
+
+    <string name="widget_today_label">Hoje</string>
+    <string name="widget_today_description">Remédios e suplementos pendentes, próximo horário e água do dia.</string>
+    <string name="widget_today_heading">HOJE</string>
+    <string name="widget_reminders_none">Nenhum lembrete hoje</string>
+    <string name="widget_reminders_done">Lembretes em dia</string>
+    <string name="widget_reminders_one">1 lembrete pendente</string>
+    <!-- O singular é widget_reminders_one (o app só tem português). -->
+    <string name="widget_reminders_many" tools:ignore="PluralsCandidate">%1$d lembretes pendentes</string>
+    <string name="widget_reminders_next">Próximo: %1$s às %2$s</string>
+    <string name="widget_water">Água</string>
+
+    <string name="widget_empty_title">Gym Organizer</string>
+    <string name="widget_empty">Abra o app para sincronizar</string>
+    <string name="widget_stale">Abra o app para atualizar o dia</string>
+
+    <!-- Prévia no seletor de widgets (Android 12+) -->
+    <string name="widget_preview_workout_title">Treino A · Peito e tríceps</string>
+    <string name="widget_preview_workout_detail">6 exercícios · cerca de 55 min</string>
+    <string name="widget_preview_today_reminders">2 lembretes pendentes</string>
+    <string name="widget_preview_today_next">Próximo: Creatina às 21:00</string>
+    <string name="widget_preview_today_water">1.250 / 2.500 ml</string>
+</resources>

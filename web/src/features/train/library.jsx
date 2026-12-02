@@ -43,26 +43,28 @@ export function LibraryScreen() {
   return (
     <div class="view">
       <TopBar title="Exercícios" search={false} action={<button class="iconbtn" type="button" aria-label="Criar exercício" onClick={() => open("custom-exercise")}><Icon name="plus" /></button>} />
-      <input class="field-in" type="search" placeholder="Nome, músculo ou equipamento" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
+      <input class="field-in" type="search" aria-label="Buscar exercício" placeholder="Nome, músculo ou equipamento" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
       <Chips scroll label="Músculo" options={MUSCLES} value={muscle} onChange={setMuscle} />
       <Results query={query} muscle={muscle} onPick={(id) => open("exercise", { id })} />
     </div>
   );
 }
 
-export function ExercisePicker({ onPick, exclude = [], single = false }) {
+// autoFocus = false quando o seletor fica abaixo de outro conteúdo (ex.: sugestões do "Trocar exercício"),
+// para o teclado não abrir e rolar a folha.
+export function ExercisePicker({ onPick, exclude = [], single = false, autoFocus = true }) {
   const [query, setQuery] = useState("");
   const [muscle, setMuscle] = useState("");
   const [picked, setPicked] = useState([]);
   const input = useRef();
-  useEffect(() => { setTimeout(() => input.current?.focus(), 50); }, []);
+  useEffect(() => { if (autoFocus) setTimeout(() => input.current?.focus(), 50); }, []);
   const toggle = (id) => {
     if (single) { onPick([id]); return; }
     setPicked(picked.includes(id) ? picked.filter((x) => x !== id) : [...picked, id]);
   };
   return (
     <div class="section">
-      <input ref={input} class="field-in" type="search" placeholder="Ex.: supino, peito, halteres" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
+      <input ref={input} class="field-in" type="search" aria-label="Buscar exercício" placeholder="Ex.: supino, peito, halteres" value={query} onInput={(e) => setQuery(e.currentTarget.value)} />
       <Chips scroll label="Músculo" options={MUSCLES} value={muscle} onChange={setMuscle} />
       <Results query={query} muscle={muscle} onPick={toggle} picked={single ? undefined : picked} exclude={exclude} />
       {!single && <div class="sheet-foot"><button class="btn primary wide" type="button" disabled={!picked.length} onClick={() => onPick(picked)}>

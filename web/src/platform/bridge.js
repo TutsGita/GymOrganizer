@@ -1,8 +1,15 @@
-// Única porta para as interfaces Java (window.GymBackup, GymWellness, GymPlan, GymScreen).
+// Única porta para as interfaces Java (window.GymBackup, GymWellness, GymPlan, GymScreen, GymReminders, GymWidgets).
 // No navegador e nos testes, as funções caem num fake que não faz nada.
 import { formatKg } from "../core/numbers.js";
 
 const native = (name) => (typeof window !== "undefined" ? window[name] : undefined);
+
+// Chama um método nativo sem deixar exceção da ponte derrubar a interface.
+function call(name, method, ...args) {
+  const target = native(name);
+  if (!target || typeof target[method] !== "function") return undefined;
+  try { return target[method](...args); } catch (error) { console.warn(`${name}.${method}`, error); return undefined; }
+}
 
 export const bridge = {
   get available() { return Boolean(native("GymBackup")); },
@@ -35,6 +42,47 @@ export const bridge = {
   },
   // Cor da barra de status e de navegação do Android.
   screenColors(top, bottom) { native("GymScreen")?.apply(top, bottom); }
+};
+
+// window.GymReminders: notificações de remédios e suplementos (Reminders.java).
+export const reminderBridge = {
+  get available() { return Boolean(native("GymReminders")); },
+  // Substitui as regras agendadas no Android. Devolve quantas foram aceitas, ou null sem a ponte.
+  sync(rules) {
+    const accepted = call("GymReminders", "sync", JSON.stringify(rules));
+    return accepted === undefined ? null : Number(accepted);
+  },
+  // true/false no Android; null no navegador (sem notificação nativa, não há o que pedir).
+  canNotify() {
+    const allowed = call("GymReminders", "canNotify");
+    return allowed === undefined ? null : Boolean(allowed);
+  },
+  // A resposta chega em window.gymNotificationsResult(granted) e no evento "gymnotifications".
+  requestNotifications() {
+    if (!native("GymReminders")) return false;
+    call("GymReminders", "requestNotifications");
+    return true;
+  },
+  openAppNotificationSettings() { call("GymReminders", "openAppNotificationSettings"); },
+  // Eventos dos botões da notificação ("Tomei", "Adiar 15 min"). O Android esvazia a fila a cada leitura.
+  pullEvents() {
+    const raw = call("GymReminders", "pullEvents");
+    if (typeof raw !== "string" || !raw) return [];
+    try { const list = JSON.parse(raw); return Array.isArray(list) ? list : []; } catch { return []; }
+  },
+  // Dose resolvida no app: o Android cancela a notificação e não avisa de novo.
+  markTaken(id, date, time) { return Boolean(call("GymReminders", "markTaken", id, date, time)); }
+};
+
+// window.GymWidgets: dados dos widgets "Próximo treino" e "Hoje" e a rota pedida por widget ou notificação.
+export const widgetBridge = {
+  get available() { return Boolean(native("GymWidgets")); },
+  update(payload) { return Boolean(call("GymWidgets", "update", JSON.stringify(payload))); },
+  // "health", "workout" ou "" (nada pendente). Ler consome a rota.
+  consumeRoute() {
+    const route = call("GymWidgets", "consumeRoute");
+    return typeof route === "string" ? route : "";
+  }
 };
 
 export function backupFilename(now = new Date()) {

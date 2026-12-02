@@ -30,11 +30,12 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 
 import javax.net.ssl.HttpsURLConnection;
 
 final class WellnessBridge {
-    private static final String USER_AGENT = "GymOrganizer/0.4.1 (https://github.com/TutsGita/GymOrganizer)";
+    private static final String USER_AGENT = "GymOrganizer/0.6.0 (https://github.com/TutsGita/GymOrganizer)";
     private static final int MAX_RESPONSE = 360_000;
     private static final long MAX_VIDEO = 64L * 1024 * 1024;
     private static final long VIDEO_BUDGET = 128L * 1024 * 1024;
@@ -42,20 +43,24 @@ final class WellnessBridge {
     private final Activity activity;
     private final WebView web;
     private final File videos;
+    /** Verdadeiro só enquanto a página principal for do próprio app (file:///android_asset/). */
+    private final BooleanSupplier trusted;
     private int reminderRequest;
     private int[] reminderSchedule;
     private boolean savingVideo;
     private AlertDialog videoDialog;
 
-    WellnessBridge(Activity activity, WebView web) {
+    WellnessBridge(Activity activity, WebView web, BooleanSupplier trusted) {
         this.activity = activity;
         this.web = web;
+        this.trusted = trusted;
         videos = new File(activity.getFilesDir(), "saved-exercise-videos");
     }
 
     @JavascriptInterface
     public void request(int id, String operation, String argument) {
-        if (id <= 0 || operation == null || argument == null || argument.length() > 300) return;
+        if (!trusted.getAsBoolean() || id <= 0 || operation == null || operation.length() > 40
+                || argument == null || argument.length() > 300) return;
         activity.runOnUiThread(() -> {
             if (!alive()) return;
             switch (operation) {
@@ -74,17 +79,17 @@ final class WellnessBridge {
 
     @JavascriptInterface
     public boolean videoSaved(String url) {
-        return validVideo(url) && fileFor(url).isFile();
+        return trusted.getAsBoolean() && validVideo(url) && fileFor(url).isFile();
     }
 
     @JavascriptInterface
     public boolean hasSavedVideos() {
-        return videos.isDirectory();
+        return trusted.getAsBoolean() && videos.isDirectory();
     }
 
     @JavascriptInterface
     public void pruneSavedVideos(String catalogUrls) {
-        if (catalogUrls == null || catalogUrls.length() > 1_000_000) return;
+        if (!trusted.getAsBoolean() || catalogUrls == null || catalogUrls.length() > 1_000_000) return;
         Set<String> keep = new HashSet<>();
         try {
             JSONArray urls = new JSONArray(catalogUrls);
@@ -101,6 +106,7 @@ final class WellnessBridge {
 
     @JavascriptInterface
     public String reminder() {
+        if (!trusted.getAsBoolean()) return "8,21,0";
         android.content.SharedPreferences s = WaterReminder.preferences(activity);
         return s.getInt("start", 8) + "," + s.getInt("end", 21) + "," +
             (WaterReminder.allowed(activity) ? s.getInt("interval", 0) : 0);
@@ -239,7 +245,7 @@ final class WellnessBridge {
     }
 
     private static boolean validVideo(String url) {
-        return url != null && (url.matches("https://wger\\.de/media/exercise-video/[0-9]+/[a-zA-Z0-9_-]+\\.(?i:mp4|mov|webm|m4v)")
+        return url != null && url.length() <= 300 && (url.matches("https://wger\\.de/media/exercise-video/[0-9]+/[a-zA-Z0-9_-]+\\.(?i:mp4|mov|webm|m4v)")
             || url.matches("https://upload\\.wikimedia\\.org/wikipedia/commons/[a-f0-9]/[a-f0-9]{2}/[A-Za-z0-9_-]+\\.webm")
             || url.matches("https://cdn\\.jsdelivr\\.net/gh/namnq/workout-free-videos@v2\\.0\\.0/media/video/[a-z0-9-]+\\.mp4"));
     }

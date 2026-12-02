@@ -4,6 +4,8 @@ import { activeProfileId, activeWorkout, data, mySessions, put, remove, settings
 import { ASSET_BASE, exerciseName, getExercise } from "../catalog/catalog.js";
 import * as W from "../domain/workout.js";
 import { advanceProgram } from "../domain/programs.js";
+import { advanceWeek, generateMesocycle, previousWeek } from "../domain/periodization.js";
+import { dismissTip, mesoNextDay, pruneDismissed, startMesoWorkout, syncMeso } from "../features/coach/logic.js";
 import { toast, workoutOpen } from "./router.js";
 
 const copy = (v) => JSON.parse(JSON.stringify(v));
@@ -46,14 +48,84 @@ export async function finishActive({ note, updatePlan }) {
     const next = advanceProgram(program, active.program);
     if (next && next !== program) await put("programs", next);
   }
-  if (updatePlan && active.plan.id) {
+  // Treino de mesociclo vem de uma cópia da ficha: a original não recebe as cargas da semana.
+  if (updatePlan && active.plan.id && !active.plan.mesocycleId) {
     const plan = data.value.plans.find((p) => p.id === active.plan.id);
     if (plan) await put("plans", W.planWithTodayLoads(plan, session));
   }
   await remove("activeSession", "current");
   workoutOpen.value = false;
+  await syncMesocycles().catch(() => {});
   return { session, records };
 }
+
+// --- Periodização ---
+
+const myMesos = () => (data.value.mesocycles || []).filter((m) => m.profileId === activeProfileId.value);
+
+export async function createMesocycle(plan, { model, weeks, useRpe }) {
+  const meso = generateMesocycle(plan, {
+    model, weeks, useRpe, sessions: mySessions.value, lookup: getExercise,
+    profileId: activeProfileId.value, now: Date.now(), id: newId("meso")
+  });
+  // Mesociclo ativo anterior da mesma ficha é encerrado: um por ficha.
+  for (const old of myMesos().filter((m) => m.status === "active" && m.planId === plan.id)) {
+    await put("mesocycles", { ...old, status: "done", finishedAt: Date.now() });
+  }
+  const record = { ...meso, syncedCompleted: 0 };
+  await put("mesocycles", record);
+  return record;
+}
+
+export async function stepMesoWeek(meso, delta) {
+  const next = delta > 0 ? advanceWeek(meso) : previousWeek(meso);
+  await put("mesocycles", next);
+  return next;
+}
+
+export async function endMesocycle(meso) {
+  await put("mesocycles", { ...meso, status: "done", finishedAt: Date.now() });
+}
+
+// Atualiza a semana dos mesociclos ativos pelas sessões gravadas (ver syncMeso).
+export async function syncMesocycles(now = Date.now()) {
+  for (const meso of myMesos()) {
+    const next = syncMeso(meso, mySessions.value, now);
+    if (next) await put("mesocycles", next);
+  }
+}
+
+// Começa o treino da semana do mesociclo numa cópia da ficha (a original não muda).
+export async function startMesoWeek(meso, { day, program = null } = {}) {
+  if (activeWorkout.value) { workoutOpen.value = true; toast("Você já tem um treino em andamento."); return; }
+  const plan = data.value.plans.find((p) => p.id === meso.planId);
+  if (!plan) { toast("A ficha deste mesociclo não existe mais."); return; }
+  const active = startMesoWorkout(plan, meso, {
+    week: meso.currentWeek, day: day ?? mesoNextDay(meso, mySessions.value), profileId: activeProfileId.value, program, rest: restDefault()
+  });
+  await put("activeSession", W.normalizeActive(active));
+  workoutOpen.value = true;
+}
+
+// --- Treinador ---
+
+export async function dismissCoachTip(id) {
+  const before = settings.value.coachDismissed || {};
+  await setSetting("coachDismissed", dismissTip(before, id, Date.now()));
+  toast("Dica dispensada por 14 dias", () => setSetting("coachDismissed", before));
+}
+
+export async function restoreCoachTips() {
+  await setSetting("coachDismissed", {});
+  toast("Dicas dispensadas de volta");
+}
+
+export const pruneCoachDismissed = () => {
+  const map = settings.value.coachDismissed;
+  if (!map) return null;
+  const next = pruneDismissed(map, Date.now());
+  return Object.keys(next).length !== Object.keys(map).length ? setSetting("coachDismissed", next) : null;
+};
 
 export async function savePlan(plan) {
   const plans = data.value.plans;

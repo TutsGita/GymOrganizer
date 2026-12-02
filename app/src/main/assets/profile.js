@@ -88,7 +88,6 @@ function profile() {
     </section>
     <section class="glass stack"><h2>Sobre o app</h2>
       ${button("changelog", "Histórico de versões", "history")}
-      <a class="scale-link" href="gym://updates/check">Verificar atualizações</a>
     </section></div>`;
 }
 

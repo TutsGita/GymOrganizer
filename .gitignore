@@ -4,3 +4,8 @@ local.properties
 .idea/
 .catalog-source/
 .toolchain/
+
+# Assinatura de release (nunca versionar)
+keystore.properties
+*.jks
+*.keystore

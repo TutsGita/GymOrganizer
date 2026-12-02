@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Backup automático e transferência entre aparelhos (Android 12+): somente os dados do app salvos no WebView.
-     Vídeos salvos, cache e preferências de lembretes ficam de fora. -->
+<!-- Backup automático e transferência entre aparelhos (Android 12+): somente os dados do app salvos no WebView
+     (o espelho no localStorage tem todos os registros). Vídeos salvos, cache, lembretes e widgets ficam de fora:
+     lembretes e widgets são refeitos pelo app ao abrir.
+     Backup na nuvem só com criptografia de ponta a ponta (aparelho com bloqueio de tela). -->
 <data-extraction-rules>
-    <cloud-backup>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="root" path="app_webview/Default/Local Storage" />
     </cloud-backup>
     <device-transfer>
