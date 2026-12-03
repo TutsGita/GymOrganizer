@@ -71,7 +71,29 @@ export const reminderBridge = {
     try { const list = JSON.parse(raw); return Array.isArray(list) ? list : []; } catch { return []; }
   },
   // Dose resolvida no app: o Android cancela a notificação e não avisa de novo.
-  markTaken(id, date, time) { return Boolean(call("GymReminders", "markTaken", id, date, time)); }
+  markTaken(id, date, time) { return Boolean(call("GymReminders", "markTaken", id, date, time)); },
+  // "Desfazer" no app: a dose volta a pendente também no Android.
+  unmarkTaken(id, date, time) { return Boolean(call("GymReminders", "unmarkTaken", id, date, time)); }
+};
+
+// Salva um PNG (data URL do canvas). No Android abre "salvar como" e depois o compartilhar; no navegador, baixa.
+export function savePng(dataUrl, filename) {
+  const base64 = String(dataUrl).replace(/^data:image\/png;base64,/, "");
+  const share = native("GymShare");
+  if (share) { call("GymShare", "savePng", base64, filename); return true; }
+  if (typeof document === "undefined") return false;
+  const link = document.createElement("a");
+  link.href = dataUrl;
+  link.download = filename;
+  link.click();
+  return true;
+}
+
+// window.GymWorkout: notificação fixa do treino em andamento (WorkoutNotice.java).
+export const workoutBridge = {
+  get available() { return Boolean(native("GymWorkout")); },
+  update(payload) { return Boolean(call("GymWorkout", "update", JSON.stringify(payload))); },
+  clear() { call("GymWorkout", "clear"); }
 };
 
 // window.GymWidgets: dados dos widgets "Próximo treino" e "Hoje" e a rota pedida por widget ou notificação.

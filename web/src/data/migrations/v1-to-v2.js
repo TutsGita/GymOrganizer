@@ -248,6 +248,8 @@ export function toLegacyV1(stores, { mirror = false } = {}) {
   const v2 = {};
   for (const [key, value] of Object.entries(settings)) if (!CORE_SETTINGS.has(key)) v2[key] = value;
   const collections = { ...(isObject(settings.collectionsExtra) ? settings.collectionsExtra : {}) };
+  // O histórico de doses vai inteiro para o espelho: é a única cópia que o backup automático do Android leva
+  // (cerca de 110 KB por ano). Cortar aqui apagaria doses antigas ao restaurar num aparelho novo.
   for (const name of MIRRORED_STORES) if ((stores[name] || []).length) collections[name] = stores[name];
   if (Object.keys(collections).length) v2[COLLECTIONS_KEY] = collections;
   if (Object.keys(v2).length) blob.v2 = v2;

@@ -29,6 +29,7 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+        <receiver android:name=".WorkoutNotice" android:exported="false" />
         <receiver android:name=".WorkoutWidget" android:exported="false"
             android:label="@string/widget_workout_label">
             <intent-filter>

@@ -17,12 +17,13 @@ import { ReminderEditor } from "../features/health/editor.jsx";
 import { SleepEditor } from "../features/health/sleep.jsx";
 import { Palette } from "../features/search/palette.jsx";
 import { COACH_PAGES } from "../features/coach/routes.js";
+import { ReportPage } from "../features/profile/report.jsx";
 
 const PAGES = {
   home: HomeScreen, train: TrainScreen, health: HealthScreen, history: HistoryScreen, profile: ProfileScreen,
   plan: PlanPage, "plan-edit": PlanEditor, "program-edit": ProgramEditor, library: LibraryScreen, "custom-exercise": CustomExercise,
   exercise: ExercisePage, session: SessionPage, day: DayPage,
-  "reminder-edit": ReminderEditor, "sleep-edit": SleepEditor,
+  "reminder-edit": ReminderEditor, "sleep-edit": SleepEditor, report: ReportPage,
   ...COACH_PAGES
 };
 // [rótulo, ícone, tom]. A aba Saúde usa o verde-água; as outras, a lima.

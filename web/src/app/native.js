@@ -5,7 +5,8 @@ import { effect } from "@preact/signals";
 import { activeWorkout, data, myWellness, put, settings } from "../data/store.js";
 import { logsFromNativeEvents, toNativeRules } from "../domain/reminders.js";
 import { localDateOf } from "../domain/calendar.js";
-import { reminderBridge, widgetBridge } from "../platform/bridge.js";
+import { reminderBridge, widgetBridge, workoutBridge } from "../platform/bridge.js";
+import { exerciseName } from "../catalog/catalog.js";
 import { widgetPayload } from "../platform/widget-payload.js";
 import { nextWorkout } from "../features/home/next.js";
 import { onNotificationsResult, refreshNotifyState } from "../features/health/actions.js";
@@ -52,6 +53,24 @@ export function applyRoute(route) {
   }
 }
 
+// Texto da notificação do treino: a próxima série a fazer. null sem treino em andamento.
+export function workoutNoticePayload(active) {
+  if (!active?.plan) return null;
+  const exercises = active.plan.exercises || [];
+  let text = exercises.length ? "Todas as séries feitas · toque para finalizar" : "Treino livre";
+  for (let i = 0; i < exercises.length; i++) {
+    const checked = active.checked?.[i] || [];
+    const set = checked.findIndex((done) => !done);
+    if (set >= 0) {
+      let name = exercises[i].id;
+      try { name = exerciseName(exercises[i].id); } catch { /* catálogo indisponível */ }
+      text = `Próximo: ${name} · série ${set + 1} de ${checked.length}`;
+      break;
+    }
+  }
+  return { title: active.plan.name || "Treino", text, started: active.started || Date.now(), restUntil: active.restUntil || 0 };
+}
+
 const safeNext = () => { try { return nextWorkout(); } catch { return null; } };
 
 let stop = null;
@@ -60,6 +79,7 @@ export function startNative() {
   if (stop || typeof window === "undefined") return stop || (() => {});
   const disposers = [];
   const timers = {};
+  let retryWorkout = () => {};
 
   // 1. Lembretes: no boot e a cada mudança em reminders ou profiles (com espera; só se mudou).
   let sentRules = null;
@@ -102,17 +122,43 @@ export function startNative() {
     atMidnight();
   }
 
-  // 3. Permissão de notificação: o Android responde nas duas formas; tratar as duas é inofensivo.
+  // 3. Notificação fixa do treino: a cada mudança do treino em andamento; some quando ele acaba.
+  if (workoutBridge.available) {
+    let sentWorkout = ""; // "" força um clear no boot: apaga notificação que sobrou de um processo anterior
+    disposers.push(effect(() => {
+      const payload = workoutNoticePayload(activeWorkout.value);
+      const key = payload ? JSON.stringify(payload) : null;
+      if (key === sentWorkout) return;
+      if (payload) {
+        // Sem permissão de notificação o Android recusa; fica sem marca para tentar de novo depois.
+        sentWorkout = workoutBridge.update(payload) ? key : undefined;
+      } else {
+        if (sentWorkout !== null) workoutBridge.clear();
+        sentWorkout = null;
+      }
+    }));
+    // Ao voltar para o app (a permissão pode ter sido liberada), reenvia a notificação do treino.
+    retryWorkout = () => {
+      if (sentWorkout === undefined) {
+        const payload = workoutNoticePayload(activeWorkout.value);
+        if (payload && workoutBridge.update(payload)) sentWorkout = JSON.stringify(payload);
+      }
+    };
+  }
+
+  // 4. Permissão de notificação: o Android responde nas duas formas; tratar as duas é inofensivo.
   window.gymNotificationsResult = (granted) => onNotificationsResult(granted);
   const onPermission = (event) => onNotificationsResult(Boolean(event?.detail?.granted));
   window.addEventListener("gymnotifications", onPermission);
+  window.addEventListener("gymnotifications", () => retryWorkout());
 
-  // 4. Eventos das notificações, rota pendente e permissão: no boot e sempre que o app volta à frente.
+  // 5. Eventos das notificações, rota pendente e permissão: no boot e sempre que o app volta à frente.
   const route = () => applyRoute(widgetBridge.consumeRoute());
   const resume = () => {
     pullNativeEvents().catch((error) => console.warn("pullEvents", error));
     route();
     refreshNotifyState();
+    retryWorkout();
     if (widgetBridge.available) pushWidgets();
   };
   const onVisible = () => { if (!document.hidden) resume(); };

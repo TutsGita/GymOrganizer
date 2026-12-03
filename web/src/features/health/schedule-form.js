@@ -4,6 +4,7 @@
 // "Todo dia" para "Dias da semana" e voltar sem perder o que escolheu. Só o preset escolhido vai para
 // o `schedule` gravado.
 import { isValidTime, weekdayOf } from "../../domain/calendar.js";
+import { normalizeStock, parseAmount, stockStatus } from "../../domain/stock.js";
 
 export const PRESETS = [
   ["daily", "Todo dia"],
@@ -28,8 +29,29 @@ export function emptyForm({ today, kind = "supplement" }) {
     kind, name: "", dose: "", notes: "",
     type: "daily", times: ["08:00"],
     weekdays: [weekdayOf(today)], dayOfMonth: Number(today.slice(8, 10)), everyDays: 2,
-    startDate: today, endDate: ""
+    startDate: today, endDate: "",
+    // Estoque: desligado por padrão. stockAmount é "quanto tenho agora".
+    stockOn: false, stockAmount: "", stockPerDose: "1", stockUnit: kind === "medicine" ? "comprimidos" : "cápsulas"
   };
+}
+
+// Campos do estoque para o formulário: "tenho agora" começa com o que resta hoje.
+export function stockFormFields(reminder, logs) {
+  const status = stockStatus(reminder, logs);
+  if (!status) return {};
+  const text = (v) => String(v).replace(".", ",");
+  return { stockOn: true, stockAmount: text(status.remaining), stockPerDose: text(status.perDose), stockUnit: status.unit, stockStart: status.remaining };
+}
+
+// Estoque a gravar. Se a pessoa não mexeu na quantidade nem na dose, a contagem continua de onde estava.
+export function stockFromForm(form, existing, now = Date.now()) {
+  if (!form.stockOn) return undefined;
+  const amount = parseAmount(form.stockAmount);
+  const perDose = parseAmount(form.stockPerDose);
+  const unit = String(form.stockUnit || "").trim();
+  const prev = existing?.stock;
+  if (prev && amount === form.stockStart && perDose === prev.perDose) return { ...prev, unit: unit || prev.unit };
+  return normalizeStock({ amount, perDose, unit }, now);
 }
 
 export function formFromReminder(reminder, { today }) {
@@ -66,11 +88,13 @@ export function scheduleFromForm(form) {
 }
 
 // Entrada para validateReminder / normalizeReminder. `existing` preserva id, createdAt e active ao editar.
-export function reminderInput(form, { profileId, existing = null, id } = {}) {
+export function reminderInput(form, { profileId, existing = null, id, now = Date.now() } = {}) {
   const input = {
     profileId, kind: form.kind, name: form.name, dose: form.dose, notes: form.notes,
     schedule: scheduleFromForm(form), active: existing ? existing.active !== false : true
   };
+  const stock = stockFromForm(form, existing, now);
+  if (stock) input.stock = stock;
   if (existing) { input.id = existing.id; if (Number.isFinite(existing.createdAt)) input.createdAt = existing.createdAt; }
   else if (id) input.id = id;
   return input;
@@ -98,4 +122,4 @@ export function toggleWeekday(days, day) {
 }
 
 // Ordem dos campos na tela, para focar o primeiro com erro ao salvar.
-export const FIELD_ORDER = ["kind", "name", "dose", "type", "weekdays", "dayOfMonth", "everyDays", "times", "startDate", "endDate", "notes"];
+export const FIELD_ORDER = ["kind", "name", "dose", "type", "weekdays", "dayOfMonth", "everyDays", "times", "startDate", "endDate", "stockAmount", "stockPerDose", "stockUnit", "notes"];

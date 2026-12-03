@@ -11,6 +11,8 @@ import { Empty, Section, Seg, Switch, Tile, TopBar } from "../../ui/kit.jsx";
 import { markDose, setReminderActive, undoDose } from "./actions.js";
 import { MedicalNote, NotifyNotice } from "./parts.jsx";
 import { SleepView } from "./sleep.jsx";
+import { RestockSection } from "./stock.jsx";
+import { stockStatus, stockText } from "../../domain/stock.js";
 import { isOpenDose, relativeMinutes, useNow } from "./util.js";
 
 // Sub-vista escolhida; sobrevive à troca de aba.
@@ -114,6 +116,7 @@ function TodayView({ now }) {
           <p class="small muted">{next ? `Próxima: ${next.r.name}, ${formatDateBR(next.next.date)} às ${next.next.time}.` : active.length ? "Nenhuma dose futura nos lembretes ativos." : "Todos os lembretes estão pausados."}</p>
         </div>
       )}
+      <RestockSection reminders={active} logs={logs} />
       <Adherence reminders={active} logs={logs} now={now} />
     </>
   );
@@ -143,8 +146,9 @@ function Adherence({ reminders, logs, now }) {
   );
 }
 
-function ReminderRow({ reminder }) {
+function ReminderRow({ reminder, logs }) {
   const paused = reminder.active === false;
+  const stock = stockStatus(reminder, logs);
   return (
     <li class={`row reminder${paused ? " paused" : ""}`}>
       <button type="button" class="row-link" onClick={() => open("reminder-edit", { id: reminder.id })} aria-label={`Editar ${reminder.name}`}>
@@ -152,6 +156,7 @@ function ReminderRow({ reminder }) {
         <span class="body">
           <h3>{reminder.name}</h3>
           <span class="small muted">{paused ? "Pausado · " : ""}{summarizeSchedule(reminder.schedule)}{reminder.dose ? ` · ${reminder.dose}` : ""}</span>
+          {stock && <span class={`small${stock.low && !paused ? " stock-low" : " muted"}`}>{stockText(stock)}</span>}
         </span>
       </button>
       <Switch tone="health" label={`${reminder.name}: ${paused ? "pausado" : "ativo"}`} checked={!paused}
@@ -162,6 +167,7 @@ function ReminderRow({ reminder }) {
 
 function RemindersView() {
   const reminders = myReminders.value;
+  const logs = myReminderLog.value;
   if (!reminders.length) {
     return <Empty tone="health" title="Nenhum lembrete ainda"
       text="Um lembrete por remédio ou suplemento: todo dia, em dias da semana, uma vez por mês ou a cada N dias."
@@ -174,7 +180,7 @@ function RemindersView() {
       {[["Remédios", medicine, "medicine"], ["Suplementos", supplement, "supplement"]].map(([label, list, kind]) => (
         <Section key={kind} id={`list-${kind}`} label={label} end={<button type="button" class="ghost health" onClick={() => open("reminder-edit", { kind })}><Icon name="plus" /> Adicionar</button>}>
           {list.length
-            ? <ul class="group" role="list">{list.map((r) => <ReminderRow key={r.id} reminder={r} />)}</ul>
+            ? <ul class="group" role="list">{list.map((r) => <ReminderRow key={r.id} reminder={r} logs={logs} />)}</ul>
             : <p class="small muted empty-line">{kind === "medicine" ? "Nenhum remédio cadastrado." : "Nenhum suplemento cadastrado."}</p>}
         </Section>
       ))}

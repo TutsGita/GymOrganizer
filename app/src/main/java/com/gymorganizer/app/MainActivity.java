@@ -71,6 +71,8 @@ public final class MainActivity extends Activity {
         view.addJavascriptInterface(new BackupBridge(), "GymBackup");
         view.addJavascriptInterface(new RemindersBridge(), "GymReminders");
         view.addJavascriptInterface(new WidgetsBridge(), "GymWidgets");
+        view.addJavascriptInterface(new WorkoutBridge(), "GymWorkout");
+        view.addJavascriptInterface(new ShareBridge(), "GymShare");
         view.setBackgroundColor(0xff0f1013);
         view.addJavascriptInterface(new ScreenAppearance(), "GymScreen");
         if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -292,6 +294,52 @@ public final class MainActivity extends Activity {
             if (!trustedPage) return false;
             return Reminders.take(getApplicationContext(), id, date, time, false);
         }
+
+        @JavascriptInterface
+        public boolean unmarkTaken(String id, String date, String time) {
+            if (!trustedPage) return false;
+            return Reminders.untake(getApplicationContext(), id, date, time);
+        }
+    }
+
+    /** window.GymShare: salva (e oferece compartilhar) uma imagem PNG gerada pela interface, como o relatório do mês. */
+    private final class ShareBridge {
+        @JavascriptInterface
+        public void savePng(String base64, String filename) {
+            if (!trustedPage || base64 == null) return;
+            if (base64.length() > 8_000_000) { runOnUiThread(() -> showCardMessage("A imagem ficou grande demais.")); return; }
+            String name = filename == null ? "" : filename.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+            if (name.length() > 100) name = name.substring(0, 100);
+            String title = name.isEmpty() ? "Gym Organizer.png" : (name.toLowerCase().endsWith(".png") ? name : name + ".png");
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (cardImage != null) { showCardMessage("Salve a imagem anterior primeiro."); return; }
+                try {
+                    cardImage = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/png")
+                        .putExtra(Intent.EXTRA_TITLE, title), EXPORT_CARD);
+                } catch (IllegalArgumentException | android.content.ActivityNotFoundException error) {
+                    cardImage = null;
+                    showCardMessage("Não foi possível preparar a imagem.");
+                }
+            });
+        }
+    }
+
+    /** window.GymWorkout: notificação fixa do treino em andamento (veja WorkoutNotice). */
+    private final class WorkoutBridge {
+        @JavascriptInterface
+        public boolean update(String json) {
+            if (!trustedPage) return false;
+            return WorkoutNotice.update(getApplicationContext(), json);
+        }
+
+        @JavascriptInterface
+        public void clear() {
+            if (!trustedPage) return;
+            WorkoutNotice.clear(getApplicationContext());
+        }
     }
 
     /** window.GymWidgets: dados dos widgets e rota pendente (widget/notificação). */
@@ -393,6 +441,7 @@ public final class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         foreground = true;
+        WorkoutNotice.appInFront = true;
         // A permissão de notificação pode ter mudado nas configurações do Android.
         rescheduleReminders();
     }
@@ -400,6 +449,7 @@ public final class MainActivity extends Activity {
     @Override
     protected void onPause() {
         foreground = false;
+        WorkoutNotice.appInFront = false;
         cancelRendererRecovery();
         super.onPause();
     }
@@ -490,8 +540,8 @@ public final class MainActivity extends Activity {
         Intent share = new Intent(Intent.ACTION_SEND).setType("image/png")
             .putExtra(Intent.EXTRA_STREAM, destination)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        share.setClipData(android.content.ClipData.newUri(getContentResolver(), "Cartão da pesagem", destination));
-        startActivity(Intent.createChooser(share, "Compartilhar cartão"));
+        share.setClipData(android.content.ClipData.newUri(getContentResolver(), "Imagem do Gym Organizer", destination));
+        startActivity(Intent.createChooser(share, "Compartilhar imagem"));
     }
 
     private final class PlanExporter {

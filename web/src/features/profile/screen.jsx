@@ -127,6 +127,10 @@ export function ProfileScreen({ now = Date.now() }) {
         <div class="card"><BarChart bars={weeks} /></div>
       </Section>
 
+      <div class="group">
+        <Row lead={<Tile icon="chart" />} title="Relatório do mês" meta="Treinos, força, peso, sono e doses · salva como imagem" onClick={() => open("report", {})} />
+      </div>
+
       <MuscleMapCard sessions={sessions} profileId={profile.id} lookup={getExercise} now={now} />
 
       {lifts.length > 0 && (

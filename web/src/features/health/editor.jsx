@@ -7,9 +7,10 @@ import { newId } from "../../core/ids.js";
 import { addDays, localDateOf } from "../../domain/calendar.js";
 import { REMINDER_LIMITS, nextOccurrence, normalizeReminder, summarizeSchedule, validateReminder } from "../../domain/reminders.js";
 import { Icon } from "../../ui/icons.jsx";
-import { Empty, Field, Seg, TopBar, fieldProps } from "../../ui/kit.jsx";
+import { STOCK_UNITS, validateStock } from "../../domain/stock.js";
+import { Empty, Field, Seg, Switch, TopBar, fieldProps } from "../../ui/kit.jsx";
 import { deleteReminder, notifyState, saveReminder } from "./actions.js";
-import { FIELD_ORDER, KINDS, PRESETS, WEEKDAYS, emptyForm, formFromReminder, reminderInput, scheduleFromForm, suggestTime, toggleWeekday } from "./schedule-form.js";
+import { FIELD_ORDER, KINDS, PRESETS, WEEKDAYS, emptyForm, formFromReminder, reminderInput, scheduleFromForm, stockFormFields, suggestTime, toggleWeekday } from "./schedule-form.js";
 import { MedicalNote } from "./parts.jsx";
 
 const WEEKDAY_SHORT = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
@@ -25,7 +26,9 @@ function nextText(next, today) {
 export function ReminderEditor({ id, kind }) {
   const today = localDateOf(Date.now());
   const existing = id ? data.value.reminders.find((r) => r.id === id) : null;
-  const [form, setForm] = useState(() => (existing ? formFromReminder(existing, { today }) : emptyForm({ today, kind: kind === "medicine" ? "medicine" : "supplement" })));
+  const [form, setForm] = useState(() => (existing
+    ? { ...formFromReminder(existing, { today }), ...stockFormFields(existing, data.value.reminderLog) }
+    : emptyForm({ today, kind: kind === "medicine" ? "medicine" : "supplement" })));
   const [shown, setShown] = useState(() => new Set());
   const [saving, setSaving] = useState(false);
   const formRef = useRef();
@@ -33,7 +36,7 @@ export function ReminderEditor({ id, kind }) {
   if (id && !existing) return <div class="view"><TopBar title="Lembrete" search={false} /><Empty title="Lembrete não encontrado" text="Ele foi excluído ou pertence a outro perfil." tone="health" /></div>;
 
   const input = reminderInput(form, { profileId: existing?.profileId || activeProfileId.value, existing });
-  const { errors } = validateReminder(input);
+  const errors = { ...validateReminder(input).errors, ...(form.stockOn ? validateStock({ amount: form.stockAmount, perDose: form.stockPerDose, unit: form.stockUnit }) : {}) };
   const err = (field) => (shown.has(field) ? errors[field] : undefined);
   const show = (field) => setShown((s) => new Set(s).add(field));
   const hide = (field) => { if (shown.has(field)) setShown((s) => { const n = new Set(s); n.delete(field); return n; }); };
@@ -51,10 +54,9 @@ export function ReminderEditor({ id, kind }) {
 
   const submit = async (event) => {
     event.preventDefault();
-    const check = validateReminder(input);
-    if (!check.valid) {
-      setShown(new Set(Object.keys(check.errors)));
-      const first = FIELD_ORDER.find((f) => check.errors[f]);
+    if (Object.keys(errors).length) {
+      setShown(new Set(Object.keys(errors)));
+      const first = FIELD_ORDER.find((f) => errors[f]);
       const el = formRef.current?.querySelector(`#rem-${first}`) || formRef.current?.querySelector(`[aria-invalid="true"]`);
       el?.focus?.();
       el?.scrollIntoView?.({ block: "center" });
@@ -168,6 +170,31 @@ export function ReminderEditor({ id, kind }) {
           </Field>
         </div>
         {form.endDate && <button type="button" class="ghost health" onClick={() => set("endDate", "")}>Remover data final</button>}
+
+        <div class="field stock-field">
+          <div class="stock-toggle">
+            <span class="field-label" id="rem-stock-label">Controlar estoque</span>
+            <Switch tone="health" label="Controlar estoque" checked={form.stockOn} onChange={(on) => set("stockOn", on)} />
+          </div>
+          <p class="field-msg">Cada "Tomei" desconta do pote e o app avisa quando estiver acabando.</p>
+          {form.stockOn && (
+            <>
+              <div class="field-pair">
+                <Field id="rem-stockAmount" label="Tenho agora" error={err("stockAmount")}>
+                  <input class="field-in num" type="text" inputMode="decimal" {...fieldProps("rem-stockAmount", err("stockAmount"))} value={form.stockAmount}
+                    placeholder="Ex.: 60" autoComplete="off" onInput={(e) => set("stockAmount", e.currentTarget.value)} onBlur={() => show("stockAmount")} />
+                </Field>
+                <Field id="rem-stockPerDose" label="Por dose" error={err("stockPerDose")}>
+                  <input class="field-in num" type="text" inputMode="decimal" {...fieldProps("rem-stockPerDose", err("stockPerDose"))} value={form.stockPerDose}
+                    placeholder="Ex.: 1" autoComplete="off" onInput={(e) => set("stockPerDose", e.currentTarget.value)} onBlur={() => show("stockPerDose")} />
+                </Field>
+              </div>
+              <div class="chips" role="group" aria-label="Unidade do estoque">
+                {STOCK_UNITS.map((unit) => <button type="button" class="chip health" key={unit} aria-pressed={form.stockUnit === unit} onClick={() => set("stockUnit", unit)}>{unit}</button>)}
+              </div>
+            </>
+          )}
+        </div>
 
         <Field id="rem-notes" label="Observação (opcional)" error={err("notes")}>
           <textarea class="field-in" {...fieldProps("rem-notes", err("notes"))} rows={3} maxLength={REMINDER_LIMITS.notes} value={form.notes}

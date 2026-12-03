@@ -72,7 +72,9 @@ Todos os métodos respondem só enquanto a página principal for do próprio app
 | `GymWellness` | `request(id, operation, argument)` | `id > 0`, operação em lista fixa (até 40 caracteres), argumento até 300 caracteres e validado por operação |
 | `GymWellness` | `videoSaved(url)`, `pruneSavedVideos(json)`, `hasSavedVideos()`, `reminder()` | URL até 300 caracteres e em lista de regex; lista até 1 MB |
 | `GymReminders` | `sync(json)` | até 400 mil caracteres, até 300 lembretes; cada item validado (id `[A-Za-z0-9_.:-]{1,80}`, textos sem controle e com limite, horários `HH:MM`, datas reais, `endDate ≥ startDate`); itens inválidos são ignorados |
-| `GymReminders` | `markTaken(id, date, time)` | mesmo formato de id/data/hora |
+| `GymReminders` | `markTaken(id, date, time)`, `unmarkTaken(id, date, time)` | mesmo formato de id/data/hora |
+| `GymWorkout` | `update(json)`, `clear()` | JSON até 2.000 caracteres, textos sem controle e cortados em 120 |
+| `GymShare` | `savePng(base64, filename)` | até 8 M caracteres, nome até 100 caracteres e sem caracteres de caminho; só grava onde a pessoa escolher |
 | `GymReminders` | `canNotify()`, `requestNotifications()`, `openAppNotificationSettings()`, `pullEvents()` | sem entrada |
 | `GymWidgets` | `update(json)` | até 16 mil caracteres, textos cortados (80/140/60), números limitados, horário `HH:MM` |
 | `GymWidgets` | `consumeRoute()` | sem entrada; devolve só `workout`, `health` ou `""` |

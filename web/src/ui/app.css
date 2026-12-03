@@ -231,6 +231,21 @@ li.row.reminder { padding:0 var(--s4) 0 0; }
 .row-link .body h3 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .row-link:hover { background:var(--surface-2); }
 .row.reminder.paused h3 { color:var(--text-muted); }
+.month-nav { display:flex; align-items:center; justify-content:space-between; gap:var(--s2); }
+.month-nav h2 { font-size:var(--fs-heading); text-align:center; }
+.month-nav .iconbtn:disabled { opacity:.35; }
+.report-stats { grid-template-columns:repeat(2, minmax(0, 1fr)); }
+.report-gain { color:var(--accent); font-weight:600; }
+.report .row .num { font-weight:600; }
+.plate-result { display:flex; flex-direction:column; gap:var(--s2); background:var(--surface-2); border-radius:var(--r-md); padding:var(--s3) var(--s4); }
+.plate-bar { display:flex; align-items:center; gap:3px; min-height:96px; }
+.plate-bar .sleeve { width:56px; height:10px; border-radius:3px; background:var(--border-strong); flex:none; }
+.plate-bar .plate { display:block; border-radius:3px; background:var(--accent); flex:none; }
+.stock-toggle { display:flex; align-items:center; justify-content:space-between; gap:var(--s3); }
+.stock-low { color:var(--warmup); font-weight:500; }
+.restock-list li { display:flex; align-items:center; gap:var(--s3); padding:var(--s3) var(--s4); }
+.restock-list .body { flex:1; min-width:0; display:flex; flex-direction:column; }
+.restock-list h3 { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* Saúde: cartão da Início */
 .health-card { gap:var(--s2); }

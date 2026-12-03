@@ -3,6 +3,7 @@ import { signal } from "@preact/signals";
 import { activeProfileId, data, put, remove, removeReminder, setSetting, settings } from "../../data/store.js";
 import { logId, makeLog } from "../../domain/reminders.js";
 import { SLEEP_DEFAULTS, normalizeSleep } from "../../domain/sleep.js";
+import { restock } from "../../domain/stock.js";
 import { reminderBridge } from "../../platform/bridge.js";
 
 // Situação das notificações no Android: null = sem ponte (navegador), true/false = permitido ou não.
@@ -32,10 +33,19 @@ export async function markDose(due, status, now = Date.now()) {
 // Desfaz o registro da dose (volta a pendente ou atrasada).
 export async function undoDose(due) {
   await remove("reminderLog", logId(due.reminderId, due.date, due.time));
+  reminderBridge.unmarkTaken(due.reminderId, due.date, due.time);
 }
 
 export async function saveReminder(record) {
   await put("reminders", record);
+}
+
+// Repor estoque: o que resta hoje + o que chegou, contando a partir de agora.
+export async function restockReminder(reminder, added) {
+  const stock = restock(reminder, data.value.reminderLog, added);
+  if (!stock || !Number.isFinite(stock.amount)) return false;
+  await put("reminders", { ...reminder, stock });
+  return true;
 }
 
 export async function setReminderActive(reminder, active) {

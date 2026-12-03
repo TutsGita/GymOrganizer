@@ -313,6 +313,25 @@ final class Reminders {
         return true;
     }
 
+    /**
+     * "Desfazer" no app: a dose volta a pendente. Sai de "done"; continua em "fired", então uma
+     * dose que já foi avisada não é notificada de novo (só aparece como atrasada no app).
+     */
+    static boolean untake(Context c, String id, String date, String time) {
+        if (!validRef(id, date, time)) return false;
+        synchronized (LOCK) {
+            SharedPreferences p = prefs(c);
+            String k = key(id, date, time);
+            JSONArray done = array(p, "done");
+            JSONArray kept = new JSONArray();
+            for (int i = 0; i < done.length(); i++) if (!k.equals(done.optString(i))) kept.put(done.optString(i));
+            if (kept.length() == done.length()) return true;
+            p.edit().putString("done", kept.toString()).commit();
+            schedule(c, p);
+        }
+        return true;
+    }
+
     static void snooze(Context c, String id, String date, String time) {
         if (!validRef(id, date, time)) return;
         synchronized (LOCK) {

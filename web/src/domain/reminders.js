@@ -295,6 +295,15 @@ export function normalizeReminder(input, { now = Date.now(), id } = {}) {
   const notes = typeof input.notes === "string" ? input.notes.trim() : "";
   if (dose) out.dose = dose;
   if (notes) out.notes = notes;
+  // Estoque (domain/stock.js): já vem normalizado pelo formulário; aqui só é preservado.
+  const st = input.stock;
+  if (isObject(st) && Number.isFinite(st.amount) && st.amount >= 0 && st.amount <= 100_000 && st.perDose > 0 && st.perDose <= 10_000) {
+    out.stock = {
+      amount: st.amount, perDose: st.perDose,
+      unit: typeof st.unit === "string" && st.unit.trim() ? st.unit.trim().slice(0, 20) : "unidades",
+      setAt: Number.isFinite(st.setAt) ? st.setAt : now
+    };
+  }
   return out;
 }
 

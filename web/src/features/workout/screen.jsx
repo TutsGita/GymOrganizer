@@ -16,6 +16,7 @@ import { NoteText } from "../../ui/notes.jsx";
 import { SwapSheet } from "../coach/Substitutes.jsx";
 import { targetText } from "../coach/logic.js";
 import "../coach/coach.css";
+import { PlateSheet } from "./plates.jsx";
 
 const KIND_CLASS = { warmup: "A", drop: "D", failure: "F" };
 
@@ -89,6 +90,7 @@ function ExerciseBlock({ active, index, sessions, update }) {
   const menu = () => openSheet((close) => (
     <div class="section">
       <button type="button" class="opt" onClick={() => { close(); openSheet((c) => <SwapSheet exerciseId={item.id} exclude={active.plan.exercises.map((e) => e.id)} onPick={(id) => { swap(id); c(); }} />, "Trocar exercício"); }}><Icon name="swap" /> Trocar exercício</button>
+      <button type="button" class="opt" onClick={() => { close(); openSheet(() => <PlateSheet initial={Number(item.weight) || Number(previous[0]?.weight) || 0} />, "Calculadora de anilhas"); }}><Icon name="dumbbell" /> Calculadora de anilhas</button>
       {index > 0 && <button type="button" class="opt" onClick={() => { update(W.moveExercise(active, index, -1)); close(); }}><Icon name="up" /> Subir</button>}
       {index < active.plan.exercises.length - 1 && <button type="button" class="opt" onClick={() => { update(W.moveExercise(active, index, 1)); close(); }}><Icon name="down" /> Descer</button>}
       <button type="button" class="opt" onClick={() => { close(); openSheet((c) => <NoteEditor id={item.id} onDone={c} />, "Nota do exercício"); }}><Icon name="note" /> {pinned ? "Editar nota fixada" : "Fixar nota"}</button>
