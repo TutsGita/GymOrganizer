@@ -9,3 +9,7 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+
+# Pacotes gerados (APK/AAB não vão para o git)
+*.apk
+*.aab

@@ -2,6 +2,16 @@
 
 const releaseHistory = [
   [
+    "0.7.0",
+    [
+      "Treino ativo que guia série a série, com bi-set, tri-set e circuito, descanso por exercício, RPE, nota por série e calculadora de anilhas.",
+      "Aba Saúde com água, nutrição, sono, doses com estoque e leitura do Health Connect (Android 14 ou mais novo).",
+      "Página Corpo com balança Bluetooth, medidas e fotos de progresso; conquistas e missões refeitas.",
+      "Metas, relatório do mês, edição de treinos passados, backup automático numa pasta, CSV e compartilhamento de fichas.",
+      "Visual unificado em todas as telas, unidade kg ou lb e lembretes no horário exato."
+    ]
+  ],
+  [
     "0.5.0",
     [
       "Interface nova: tema escuro, quatro abas (Início, Treino, Histórico e Perfil) e uma busca única para exercícios, fichas, sessões, dias e ações.",

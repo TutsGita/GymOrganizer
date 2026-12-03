@@ -4,9 +4,17 @@ import { activeProfileId, activeWorkout, data, mySessions, put, remove, settings
 import { ASSET_BASE, exerciseName, getExercise } from "../catalog/catalog.js";
 import * as W from "../domain/workout.js";
 import { advanceProgram } from "../domain/programs.js";
-import { advanceWeek, generateMesocycle, previousWeek } from "../domain/periodization.js";
+import { advanceWeek, generateMesocycle, isProgramMeso, previousWeek } from "../domain/periodization.js";
+import { nextSlot, resolvePlan } from "../domain/programs.js";
 import { dismissTip, mesoNextDay, pruneDismissed, startMesoWorkout, syncMeso } from "../features/coach/logic.js";
-import { toast, workoutOpen } from "./router.js";
+import { rememberNav, toast, workoutOpen } from "./router.js";
+import { fatigueFor } from "../features/coach/state.js";
+
+// Aviso (A2): músculo principal da ficha ainda fadigado segundo a recuperação estimada.
+function warnFatigue(plan) {
+  const warning = fatigueFor(plan);
+  if (warning) toast(warning.text);
+}
 
 const copy = (v) => JSON.parse(JSON.stringify(v));
 
@@ -17,6 +25,7 @@ export async function startPlan(plan, program = null) {
   const active = W.startWorkout(plan, { profileId: activeProfileId.value, program, rest: restDefault() });
   await put("activeSession", W.normalizeActive(active));
   workoutOpen.value = true;
+  warnFatigue(plan);
 }
 
 export const startEmpty = () => startPlan({ id: null, name: "Treino livre", exercises: [] });
@@ -63,13 +72,16 @@ export async function finishActive({ note, updatePlan }) {
 
 const myMesos = () => (data.value.mesocycles || []).filter((m) => m.profileId === activeProfileId.value);
 
+// `plan` pode ser uma ficha ou uma rotina (com `slots`): a rotina periodiza todas as fichas juntas.
 export async function createMesocycle(plan, { model, weeks, useRpe }) {
   const meso = generateMesocycle(plan, {
-    model, weeks, useRpe, sessions: mySessions.value, lookup: getExercise,
+    model, weeks, useRpe, sessions: mySessions.value, lookup: getExercise, plans: data.value.plans,
     profileId: activeProfileId.value, now: Date.now(), id: newId("meso")
   });
-  // Mesociclo ativo anterior da mesma ficha é encerrado: um por ficha.
-  for (const old of myMesos().filter((m) => m.status === "active" && m.planId === plan.id)) {
+  // Mesociclo ativo anterior que cubra alguma das mesmas fichas é encerrado: um por ficha.
+  const covered = new Set(meso.planIds || [meso.planId]);
+  const overlaps = (m) => covered.has(m.planId) || (isProgramMeso(m) && m.planIds.some((id) => covered.has(id))) || (meso.programId && m.programId === meso.programId);
+  for (const old of myMesos().filter((m) => m.status === "active" && overlaps(m))) {
     await put("mesocycles", { ...old, status: "done", finishedAt: Date.now() });
   }
   const record = { ...meso, syncedCompleted: 0 };
@@ -96,15 +108,23 @@ export async function syncMesocycles(now = Date.now()) {
 }
 
 // Começa o treino da semana do mesociclo numa cópia da ficha (a original não muda).
-export async function startMesoWeek(meso, { day, program = null } = {}) {
+// Na rotina inteira, a ficha vem de `planId`, da etapa da rotina passada em `program` ou da próxima etapa.
+export async function startMesoWeek(meso, { day, program = null, planId = null } = {}) {
   if (activeWorkout.value) { workoutOpen.value = true; toast("Você já tem um treino em andamento."); return; }
-  const plan = data.value.plans.find((p) => p.id === meso.planId);
+  let id = planId || meso.planId;
+  if (!id && isProgramMeso(meso)) {
+    const routine = data.value.programs.find((p) => p.id === meso.programId);
+    const slot = program?.slots?.[program.index] ?? (routine ? routine.slots?.[nextSlot(routine)] : null);
+    id = resolvePlan(data.value.plans, slot, activeProfileId.value)?.id || meso.planIds[0];
+  }
+  const plan = data.value.plans.find((p) => p.id === id);
   if (!plan) { toast("A ficha deste mesociclo não existe mais."); return; }
   const active = startMesoWorkout(plan, meso, {
     week: meso.currentWeek, day: day ?? mesoNextDay(meso, mySessions.value), profileId: activeProfileId.value, program, rest: restDefault()
   });
   await put("activeSession", W.normalizeActive(active));
   workoutOpen.value = true;
+  warnFatigue(plan);
 }
 
 // --- Treinador ---
@@ -161,6 +181,7 @@ export async function saveWeight(date, weight) {
   const existing = data.value.measurements.find((m) => m.id === id);
   const record = { ...existing, id, profileId: activeProfileId.value, date, weight };
   delete record.impedance; // como o app legado: peso digitado à mão apaga a impedância do dia
+  delete record.source; delete record.hcWeight; // e deixa de contar como importado do Health Connect
   await put("measurements", record);
 }
 
@@ -192,5 +213,6 @@ export async function saveProfile(profile) {
 // Abre uma tela do app anterior (balança, nutrição, conquistas…) na mesma WebView.
 export function openLegacy(page = "home") {
   flushMirror();
+  rememberNav(); // ao voltar do legado, a interface nova reabre na mesma aba e página (router.js)
   window.location.href = `${ASSET_BASE}index.html#${page}`;
 }

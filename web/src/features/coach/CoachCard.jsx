@@ -28,12 +28,12 @@ export function CoachCard() {
   const shown = tips.slice(0, SHOWN);
   return (
     <section class="section" aria-labelledby="coach-card-title">
-      <div class="section-head co-head">
+      <div class="section-head">
         <h2 class="label" id="coach-card-title">Treinador</h2>
         {shown.length > 0 && <button type="button" class="ghost" onClick={() => open("coach")}>{tips.length > SHOWN ? `Ver todas (${tips.length})` : "Ver detalhes"}</button>}
       </div>
       {shown.length
-        ? <div class="co-tips">{shown.map((tip) => <TipItem key={tip.id} tip={tip} compact />)}</div>
+        ? <div class="group co-tips">{shown.map((tip) => <TipItem key={tip.id} tip={tip} compact />)}</div>
         : <CoachQuiet sessions={sessionCount.value} />}
     </section>
   );

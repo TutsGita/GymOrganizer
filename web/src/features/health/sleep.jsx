@@ -57,7 +57,7 @@ export function SleepView({ now }) {
             <strong class="display num">{formatDuration(sleepMinutes(night))}</strong>
             <span class="num muted">{night.bedtime} → {night.wake}</span>
           </div>
-          <div class="night-meta small muted"><Quality value={night.quality} /> {QUALITY_WORDS[night.quality]}{Number.isInteger(night.awakenings) ? ` · ${plural(night.awakenings, "despertar", "despertares")}` : ""}</div>
+          <div class="night-meta small muted">{night.quality ? <><Quality value={night.quality} /> {QUALITY_WORDS[night.quality]}</> : night.source === "health-connect" ? "Do Health Connect · sem nota" : "Sem nota"}{Number.isInteger(night.awakenings) ? ` · ${plural(night.awakenings, "despertar", "despertares")}` : ""}</div>
           {night.notes && <p class="small">{night.notes}</p>}
         </section>
       ) : (
@@ -175,7 +175,7 @@ export function SleepEditor({ id, date: initialDate }) {
   return (
     <div class="view">
       <TopBar title={existing ? "Editar noite" : "Registrar sono"} search={false} />
-      <form class="form" noValidate onSubmit={submit}>
+      <form class="form health" noValidate onSubmit={submit}>
         <Field id="sleep-date" label="Dia em que acordou" error={err("date")} hint={clash ? "Já existe um registro neste dia. Salvar substitui." : undefined}>
           <input class="field-in num" type="date" max={today} {...fieldProps("sleep-date", err("date"), clash)} value={form.date}
             onInput={(e) => set("date", e.currentTarget.value)} onBlur={() => show("date")} />

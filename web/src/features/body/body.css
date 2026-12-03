@@ -1,0 +1,49 @@
+/* Corpo, balança, medidas e fotos (frente C2, 0.7). */
+.bd-actions { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--s2); }
+.bd-actions > :only-child { grid-column:1 / -1; }
+
+/* Composição: usa .stats.two (ui/app.css); aqui só o valor ausente. */
+.bd-metrics > div.none dd strong { color:var(--text-faint); font-weight:500; font-size:var(--fs-body); }
+
+/* Balança */
+.scale-stage { display:flex; flex-direction:column; align-items:center; text-align:center; gap:var(--s3); padding:var(--s6) var(--s4); }
+.scale-stage h2 { font-size:var(--fs-heading); }
+.scale-stage p { max-width:36ch; }
+.scale-reading { font-size:calc(var(--fs-display) * 1.5); font-weight:600; line-height:1; letter-spacing:-0.02em; }
+.scale-reading small { font-size:var(--fs-heading); font-weight:500; color:var(--text-muted); margin-left:var(--s1); }
+.scale-stage .btn { width:100%; }
+.scale-steps { margin:0; padding-left:1.2em; display:flex; flex-direction:column; gap:var(--s1); text-align:left; color:var(--text-muted); font-size:var(--fs-small); }
+.scale-error { color:var(--failure); display:flex; gap:var(--s2); align-items:flex-start; text-align:left; }
+.scale-help { text-align:left; }
+a.btn { text-decoration:none; }
+
+/* Medidas */
+.bd-change.down { color:var(--text); }
+.bd-fields { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--s3); }
+
+/* Fotos */
+.ph-grid { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s2); }
+.ph-cell { position:relative; aspect-ratio:3 / 4; border-radius:var(--r-md); overflow:hidden; background:var(--surface-2); border:1px solid var(--card-line); padding:0; display:block; width:100%; }
+.ph-cell img { width:100%; height:100%; object-fit:cover; display:block; }
+/* Etiqueta sobre a foto (pose, Antes/Depois). */
+.ph-cell .ph-pose, .cmp .cmp-tag { position:absolute; font-size:var(--fs-label); font-weight:600; padding:2px 6px; border-radius:var(--r-sm); background:color-mix(in srgb, var(--bg) 78%, transparent); color:var(--text); }
+.ph-cell .ph-pose { left:var(--s2); bottom:var(--s2); }
+.ph-cell .ph-missing { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:var(--s2); text-align:center; font-size:var(--fs-label); color:var(--text-muted); }
+.ph-strip { display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:var(--s2); }
+.ph-view { border-radius:var(--r-md); overflow:hidden; background:var(--surface-2); border:1px solid var(--card-line); min-height:240px; display:flex; align-items:center; justify-content:center; }
+.ph-view img { width:100%; height:auto; display:block; max-height:72vh; object-fit:contain; }
+.ph-preview { aspect-ratio:3 / 4; max-width:220px; width:100%; align-self:center; }
+.ph-private { display:flex; gap:var(--s2); align-items:flex-start; padding-inline:var(--s1); }
+
+/* Comparação: a foto "depois" é recortada pela posição do controle. */
+.cmp { position:relative; aspect-ratio:3 / 4; border-radius:var(--r-md); overflow:hidden; background:var(--surface-2); border:1px solid var(--card-line); user-select:none; touch-action:pan-y; }
+.cmp img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.cmp .cmp-after { clip-path:inset(0 0 0 var(--cut, 50%)); }
+.cmp .cmp-line { position:absolute; top:0; bottom:0; left:var(--cut, 50%); width:2px; margin-left:-1px; background:var(--text); pointer-events:none; }
+.cmp .cmp-tag { top:var(--s2); }
+.cmp .cmp-tag.l { left:var(--s2); } .cmp .cmp-tag.r { right:var(--s2); }
+.cmp-side { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--s2); }
+.cmp-side figure { margin:0; display:flex; flex-direction:column; gap:var(--s1); }
+.cmp-side .ph-cell { cursor:default; }
+.cmp-range { width:100%; min-height:44px; accent-color:var(--accent); }
+@media (prefers-reduced-motion: reduce) { .cmp .cmp-after, .cmp .cmp-line { transition:none; } }

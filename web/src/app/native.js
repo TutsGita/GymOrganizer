@@ -7,7 +7,10 @@ import { logsFromNativeEvents, toNativeRules } from "../domain/reminders.js";
 import { localDateOf } from "../domain/calendar.js";
 import { reminderBridge, widgetBridge, workoutBridge } from "../platform/bridge.js";
 import { exerciseName } from "../catalog/catalog.js";
+import { blockOf, nextPending } from "../domain/workout.js"; // A1: ordem dos bi-sets na notificação
 import { widgetPayload } from "../platform/widget-payload.js";
+import { startAutoBackup } from "../features/import/auto-backup.js"; // frente D
+import { startPlanFiles } from "../features/import/plan-files.js"; // frente D
 import { nextWorkout } from "../features/home/next.js";
 import { onNotificationsResult, refreshNotifyState } from "../features/health/actions.js";
 import { healthView } from "../features/health/screen.jsx";
@@ -50,6 +53,10 @@ export function applyRoute(route) {
     confirmState.value = null;
     if (activeWorkout.value) { sheet.value = null; paletteOpen.value = false; workoutOpen.value = true; }
     else openIn("home", "home");
+  } else if (route === "health-connect") {
+    // Frente E: justificativa de privacidade aberta pelo Health Connect.
+    confirmState.value = null;
+    openIn("profile", "health-connect");
   }
 }
 
@@ -58,15 +65,13 @@ export function workoutNoticePayload(active) {
   if (!active?.plan) return null;
   const exercises = active.plan.exercises || [];
   let text = exercises.length ? "Todas as séries feitas · toque para finalizar" : "Treino livre";
-  for (let i = 0; i < exercises.length; i++) {
-    const checked = active.checked?.[i] || [];
-    const set = checked.findIndex((done) => !done);
-    if (set >= 0) {
-      let name = exercises[i].id;
-      try { name = exerciseName(exercises[i].id); } catch { /* catálogo indisponível */ }
-      text = `Próximo: ${name} · série ${set + 1} de ${checked.length}`;
-      break;
-    }
+  // A1: a próxima série segue a ordem do treino, alternando dentro de bi-set/tri-set/circuito.
+  const pos = nextPending(active);
+  if (pos) {
+    let name = exercises[pos.index].id;
+    try { name = exerciseName(exercises[pos.index].id); } catch { /* catálogo indisponível */ }
+    const block = blockOf(exercises, pos.index);
+    text = `Próximo: ${name} · série ${pos.set + 1} de ${active.checked?.[pos.index]?.length || 0}${block ? ` · ${block.name}` : ""}`;
   }
   return { title: active.plan.name || "Treino", text, started: active.started || Date.now(), restUntil: active.restUntil || 0 };
 }
@@ -139,6 +144,8 @@ export function startNative() {
     }));
     // Ao voltar para o app (a permissão pode ter sido liberada), reenvia a notificação do treino.
     retryWorkout = () => {
+      // Frente D: a pessoa dispensou a notificação (Android 14+ deixa arrastar); com treino em andamento, recria.
+      if (workoutBridge.consumeDismissed()) sentWorkout = undefined;
       if (sentWorkout === undefined) {
         const payload = workoutNoticePayload(activeWorkout.value);
         if (payload && workoutBridge.update(payload)) sentWorkout = JSON.stringify(payload);
@@ -165,6 +172,10 @@ export function startNative() {
   document.addEventListener("visibilitychange", onVisible);
   window.addEventListener("gymroute", route);
   resume();
+
+  // 6. Frente D: backup automático em pasta (fim de treino / semanal) e ficha recebida de outro app.
+  disposers.push(startAutoBackup({ data, effect }));
+  disposers.push(startPlanFiles());
 
   stop = () => {
     disposers.forEach((dispose) => dispose());

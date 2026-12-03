@@ -1,6 +1,20 @@
 # Histórico de versões
 
-## 0.5.0 (ainda sem APK publicado)
+## 0.7.0
+
+Inclui tudo o que foi feito na 0.6 (aba Saúde, treinador offline, nova identidade), que não teve APK publicado.
+
+- **Treino ativo que guia**: mostra a próxima série, alterna bi-set, tri-set e circuito, descanso por exercício (começa depois do último drop), RPE e nota por série, aquecimento calculado e calculadora de anilhas (kg ou lb).
+- **Fichas**: faixa de repetições, descanso e grupos por exercício, modelos prontos, compartilhar ficha como arquivo e abrir ficha recebida de outro app.
+- **Histórico**: editar treinos passados e registrar um treino que não foi gravado; resumo do mês, agrupamento por semana, corridas e pedais.
+- **Análise**: 1RM corrigido (1 repetição = carga; acima de 12 reps não estima), exercícios com peso do corpo, metas, aviso de fadiga, regras novas do treinador e relatório do mês em imagem.
+- **Início e Perfil refeitos**, boas-vindas para quem começa, página de Ajustes (tema, unidade kg/lb, descanso, meta, backup) e busca melhorada.
+- **Saúde**: água, nutrição, sono, doses com estoque, aviso de horário exato dos lembretes e **Health Connect** (só leitura de sono, passos, peso e frequência cardíaca em repouso; Android 14 ou mais novo).
+- **Corpo**: balança Bluetooth na interface nova, medidas com gráfico, fotos de progresso (ficam só no aparelho) com comparação e conquistas e missões refeitas.
+- **Android**: lembretes no horário exato, notificação fixa do treino, backup automático numa pasta, importar e exportar CSV, tela de abertura e widgets nos temas claro e escuro, menos travamentos.
+- **Visual unificado** em todas as telas, inclusive as da interface anterior.
+
+## 0.5.0
 
 - **Interface nova**, escura e plana: quatro abas (Início, Treino, Histórico e Perfil) e uma busca única (lupa, `/` ou Ctrl+K) que acha exercícios, fichas, sessões, dias e ações.
 - **Início**: próximo treino da rotina, semana com meta, peso e água do dia, nota do dia e recordes recentes.

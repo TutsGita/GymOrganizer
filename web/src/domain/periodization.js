@@ -26,8 +26,15 @@
 //   exercício de peso corporal fica sem carga.
 // - A semana é detectada por semanas de calendário (segunda a domingo, contando de startDate) que tiveram
 //   pelo menos uma sessão desta ficha. Semana sem treino (férias) não avança o mesociclo.
+// - Rotina inteira (0.7): generateMesocycle(rotina, { plans }) periodiza todas as fichas da rotina juntas.
+//   O registro leva `programId`, `planIds` e cada exercício leva o `planId` da sua ficha; `planId` fica null.
+//   As fichas avançam de semana e entram no deload juntas (qualquer treino de qualquer ficha da rotina conta
+//   para a semana), e no ondulatório o dia conta pelos treinos da rotina na semana (A = Força, B = Hipertrofia,
+//   C = Resistência, D = Força...). Use mesoPart(meso, fichaId) para ter o "mesociclo da ficha" e passar a
+//   weekTargets/applyWeek.
 import { e1rm } from "./records.js";
 import { addDays, diffDays, isValidDate, localDateOf, localEpoch, mondayOf } from "./calendar.js";
+import { resolvePlan } from "./programs.js";
 
 export const MESO_MODELS = { linear: "Linear", undulating: "Ondulatório diário", block: "Em blocos" };
 export const MESO_LIMITS = { minWeeks: 4, maxWeeks: 8 };
@@ -124,16 +131,8 @@ export function recentBest1rm(sessions, exerciseId, since = -Infinity) {
   return best > 0 ? round(best, 1) : null;
 }
 
-// Cria o mesociclo da ficha. Lança Error com mensagem em português se as opções forem inválidas.
-// opções: { model, weeks, sessions, profileId, startDate, now, useRpe, lookbackDays, lookup, id }
-export function generateMesocycle(plan, { model = "linear", weeks = 5, sessions = [], profileId, startDate, now = Date.now(), useRpe = true, lookbackDays = 90, lookup, id } = {}) {
-  const check = validateMesocycleOptions({ model, weeks, startDate });
-  if (!check.valid) throw new Error(Object.values(check.errors)[0]);
-  if (!plan?.exercises?.length) throw new Error("A ficha não tem exercícios.");
-  const owner = profileId || plan.profileId;
-  const since = now - lookbackDays * DAY_MS;
-  const mine = (sessions || []).filter((s) => !owner || (s.profileId || "personal") === owner);
-  const exercises = plan.exercises.map((item) => {
+function exerciseBases(plan, { mine, since, lookup }) {
+  return plan.exercises.map((item) => {
     const exercise = lookup?.(item.id);
     const fromHistory = recentBest1rm(mine, item.id, since);
     const fromPlan = Number(item.weight) > 0 && Number(item.reps) > 0 ? round(e1rm(Number(item.weight), Number(item.reps)), 1) : null;
@@ -147,10 +146,40 @@ export function generateMesocycle(plan, { model = "linear", weeks = 5, sessions 
       roundTo: roundStep(exercise)
     };
   });
-  return {
+}
+
+export const isProgramMeso = (meso) => Boolean(meso?.programId && Array.isArray(meso.planIds));
+
+// Fichas de uma rotina, sem repetir e sem etapas vazias, na ordem das etapas.
+export function programPlans(program, plans, profileId) {
+  const out = [];
+  for (const slot of program?.slots || []) {
+    const plan = resolvePlan(plans || [], slot, profileId || program.profileId);
+    if (plan && !out.some((p) => p.id === plan.id)) out.push(plan);
+  }
+  return out;
+}
+
+// Cria o mesociclo da ficha (ou da rotina inteira, se receber uma rotina com `slots` e `plans` nas opções).
+// Lança Error com mensagem em português se as opções forem inválidas.
+// opções: { model, weeks, sessions, profileId, startDate, now, useRpe, lookbackDays, lookup, id, plans }
+export function generateMesocycle(plan, { model = "linear", weeks = 5, sessions = [], profileId, startDate, now = Date.now(), useRpe = true, lookbackDays = 90, lookup, id, plans } = {}) {
+  const check = validateMesocycleOptions({ model, weeks, startDate });
+  if (!check.valid) throw new Error(Object.values(check.errors)[0]);
+  const isProgram = Array.isArray(plan?.slots);
+  const owner = profileId || plan?.profileId;
+  const parts = isProgram ? programPlans(plan, plans, owner).filter((p) => p.exercises?.length) : [plan];
+  if (isProgram && !parts.length) throw new Error("As fichas da rotina não têm exercícios.");
+  if (!isProgram && !plan?.exercises?.length) throw new Error("A ficha não tem exercícios.");
+  const since = now - lookbackDays * DAY_MS;
+  const mine = (sessions || []).filter((s) => !owner || (s.profileId || "personal") === owner);
+  const exercises = isProgram
+    ? parts.flatMap((part) => exerciseBases(part, { mine, since, lookup }).map((e) => ({ ...e, planId: part.id })))
+    : exerciseBases(plan, { mine, since, lookup });
+  const base = {
     id: id || `meso-${Number(now).toString(36)}`,
     profileId: owner,
-    planId: plan.id,
+    planId: isProgram ? null : plan.id,
     planName: plan.name,
     model,
     weeks,
@@ -163,6 +192,16 @@ export function generateMesocycle(plan, { model = "linear", weeks = 5, sessions 
     exercises,
     weekPlan: buildWeekPlan(model, weeks)
   };
+  if (isProgram) Object.assign(base, { programId: plan.id, planIds: parts.map((p) => p.id), planNames: Object.fromEntries(parts.map((p) => [p.id, p.name])) });
+  return base;
+}
+
+// O mesociclo de uma ficha: o próprio (mesociclo de ficha) ou o recorte da rotina com só os exercícios dela.
+// O recorte mantém id, semana e weekPlan, então weekTargets/applyWeek/detectWeek funcionam igual.
+export function mesoPart(meso, planId) {
+  if (!isProgramMeso(meso)) return meso;
+  if (!meso.planIds.includes(planId)) return null;
+  return { ...meso, planId, planName: meso.planNames?.[planId] || meso.planName, exercises: meso.exercises.filter((e) => e.planId === planId) };
 }
 
 const weekOf = (meso, week) => meso.weekPlan[Math.min(Math.max(1, week), meso.weeks) - 1];
@@ -227,8 +266,17 @@ export function advanceWeek(meso, { now = Date.now() } = {}) {
 }
 
 // A sessão é desta ficha? (id do mesociclo gravado pela UI, id da ficha, ou nome igual/da cópia aplicada)
-const belongs = (meso, session) => session.mesocycleId === meso.id || session.planId === meso.planId || session.sourcePlanId === meso.planId
-  || session.name === meso.planName || String(session.name || "").startsWith(`${meso.planName} · `);
+// Na rotina inteira, qualquer ficha da rotina conta (pelo id ou pelo nome).
+const belongs = (meso, session) => {
+  if (session.mesocycleId === meso.id) return true;
+  if (isProgramMeso(meso)) {
+    if (meso.planIds.includes(session.planId) || meso.planIds.includes(session.sourcePlanId)) return true;
+    const names = Object.values(meso.planNames || {});
+    return names.some((name) => session.name === name || String(session.name || "").startsWith(`${name} · `));
+  }
+  return session.planId === meso.planId || session.sourcePlanId === meso.planId
+    || session.name === meso.planName || String(session.name || "").startsWith(`${meso.planName} · `);
+};
 
 // Semana atual pelas sessões feitas desde startDate. week = semanas de calendário anteriores com treino + 1.
 // nextDay = qual dia do ondulatório vem agora (sessões desta semana, em ciclo).

@@ -25,8 +25,8 @@ import java.util.Set;
 
 /**
  * Lembretes de remédios e suplementos. Estado em SharedPreferences privado (fora do backup) e um
- * único alarme inexato (setAndAllowWhileIdle, sem permissão de alarme exato) para a próxima
- * ocorrência entre todos os lembretes; ao disparar, notifica o que venceu e reagenda.
+ * único alarme para a próxima ocorrência entre todos os lembretes: exato se a pessoa ligou "avisos
+ * pontuais" (ExactAlarms), senão inexato em etapas; ao disparar, notifica o que venceu e reagenda.
  */
 final class Reminders {
     static final int PERMISSION = 42;
@@ -227,6 +227,8 @@ final class Reminders {
             if (s != null) best = Math.min(best, Math.max(s.optLong("at"), nowMs + 1000));
         }
         if (best == Long.MAX_VALUE) return;
+        // Avisos pontuais (permissão concedida): um alarme exato, sem a escada de aproximação.
+        if (ExactAlarms.set(c, alarms, best, pending)) return;
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, ReminderCalc.triggerAt(nowMs, best), pending);
     }
 
@@ -373,7 +375,9 @@ final class Reminders {
         synchronized (LOCK) {
             SharedPreferences p = prefs(c);
             String events = array(p, "events").toString();
-            if (!"[]".equals(events)) p.edit().putString("events", "[]").commit();
+            // apply(): a memória já fica vazia na hora; se o processo morrer antes da gravação, o pior caso é
+            // o app reler o mesmo evento, e pullNativeEvents ignora registro repetido.
+            if (!"[]".equals(events)) p.edit().putString("events", "[]").apply();
             return events;
         }
     }

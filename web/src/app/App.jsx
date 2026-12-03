@@ -9,6 +9,7 @@ import { PlanPage } from "../features/train/plan.jsx";
 import { PlanEditor, ProgramEditor } from "../features/train/edit.jsx";
 import { CustomExercise, LibraryScreen } from "../features/train/library.jsx";
 import { LiveBar, WorkoutScreen } from "../features/workout/screen.jsx";
+import { SessionEditor } from "../features/workout/edit-session.jsx"; // frente A1
 import { ExercisePage } from "../features/exercise/screen.jsx";
 import { DayPage, HistoryScreen, SessionPage } from "../features/history/screen.jsx";
 import { ProfileScreen } from "../features/profile/screen.jsx";
@@ -17,14 +18,27 @@ import { ReminderEditor } from "../features/health/editor.jsx";
 import { SleepEditor } from "../features/health/sleep.jsx";
 import { Palette } from "../features/search/palette.jsx";
 import { COACH_PAGES } from "../features/coach/routes.js";
+import { IMPORT_PAGES } from "../features/import/routes.js"; // frente D: auto-backup, csv, plan-import
+import { NUTRITION_PAGES } from "../features/nutrition/routes.js"; // frente C1
+import { BODY_PAGES } from "../features/body/routes.js"; // frente C2: corpo, balança, medidas, fotos
+import { ACTIVITY_PAGES } from "../features/activities/routes.js"; // frente C2: corridas e pedais, conquistas
+import { HEALTH_CONNECT_PAGES } from "../features/health-connect/routes.js"; // frente E
 import { ReportPage } from "../features/profile/report.jsx";
+import { SettingsPage } from "../features/profile/settings.jsx"; // frente B
 
 const PAGES = {
   home: HomeScreen, train: TrainScreen, health: HealthScreen, history: HistoryScreen, profile: ProfileScreen,
   plan: PlanPage, "plan-edit": PlanEditor, "program-edit": ProgramEditor, library: LibraryScreen, "custom-exercise": CustomExercise,
   exercise: ExercisePage, session: SessionPage, day: DayPage,
   "reminder-edit": ReminderEditor, "sleep-edit": SleepEditor, report: ReportPage,
-  ...COACH_PAGES
+  settings: SettingsPage, // frente B
+  "session-edit": SessionEditor, // frente A1: editar sessão salva / registrar treino passado
+  ...COACH_PAGES,
+  ...IMPORT_PAGES, // frente D
+  ...NUTRITION_PAGES, // frente C1: food, nutrition-goals, water
+  ...BODY_PAGES, // frente C2
+  ...ACTIVITY_PAGES, // frente C2
+  ...HEALTH_CONNECT_PAGES // frente E: health-connect
 };
 // [rótulo, ícone, tom]. A aba Saúde usa o verde-água; as outras, a lima.
 const TAB_INFO = {

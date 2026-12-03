@@ -1,7 +1,9 @@
-// Esquema v3 do IndexedDB "gym-organizer" (docs/arquitetura.md, seção 3, e web/docs-domain.md).
-// v2 -> v3 só cria stores novas (lembretes, registro de doses, sono e mesociclos); nada existente muda.
+// Esquema v4 do IndexedDB "gym-organizer" (docs/arquitetura.md, seção 3, e web/docs-domain.md).
+// v2 -> v3 criou stores novas (lembretes, registro de doses, sono e mesociclos); v3 -> v4 cria `goals` (metas
+// com data) e `photos` (metadados das fotos de progresso). Nada existente muda; `mesocycles.programId` é só um
+// campo opcional novo, sem índice.
 export const DB_NAME = "gym-organizer";
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 // store -> { keyPath, indexes: { nome: keyPath } }
 export const STORES = {
@@ -22,7 +24,12 @@ export const STORES = {
   reminders: { keyPath: "id", indexes: { profileId: "profileId" } },
   reminderLog: { keyPath: "id", indexes: { profileId: "profileId", reminderId: "reminderId" } },
   sleep: { keyPath: "id", indexes: { profileId: "profileId" } },
-  mesocycles: { keyPath: "id", indexes: { profileId: "profileId" } }
+  mesocycles: { keyPath: "id", indexes: { profileId: "profileId" } },
+  // v4: metas com data ({ id, profileId, kind: "lift" | "weight" | "reps", exerciseId?, target, unit?, deadline,
+  // createdAt, doneAt? }) e fotos de progresso ({ id, profileId, date, pose, file, createdAt }; a imagem fica no
+  // armazenamento interno do Android, aqui só os metadados).
+  goals: { keyPath: "id", indexes: { profileId: "profileId" } },
+  photos: { keyPath: "id", indexes: { profileId: "profileId" } }
 };
 
 // Stores que entram no backup (derived é cache e snapshots são a própria rede de segurança).
@@ -30,10 +37,14 @@ export const DATA_STORES = Object.keys(STORES).filter((name) => !["derived", "sn
 
 // Stores que o app legado não conhece. No espelho do localStorage (formato v1) elas vão dentro de
 // `v2.collections`, que o app legado preserva como está (readState faz `{...saved}` e save grava tudo).
-export const MIRRORED_STORES = ["reminders", "reminderLog", "sleep", "mesocycles"];
+export const MIRRORED_STORES = ["reminders", "reminderLog", "sleep", "mesocycles", "goals", "photos"];
+
+const V3_STORES = ["reminders", "reminderLog", "sleep", "mesocycles"];
+const V4_STORES = ["goals", "photos"];
 
 // Stores que existiam em cada versão do esquema (para o upgrade saber o que copiar no snapshot).
 export const STORES_BY_VERSION = {
-  2: DATA_STORES.filter((name) => !MIRRORED_STORES.includes(name)),
-  3: DATA_STORES
+  2: DATA_STORES.filter((name) => !V3_STORES.includes(name) && !V4_STORES.includes(name)),
+  3: DATA_STORES.filter((name) => !V4_STORES.includes(name)),
+  4: DATA_STORES
 };

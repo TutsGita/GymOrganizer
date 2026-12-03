@@ -41,7 +41,8 @@ final class WellnessBridge {
     private static final long VIDEO_BUDGET = 128L * 1024 * 1024;
     private static final String TACO = "https://brolesi.github.io/taco/";
     private final Activity activity;
-    private final WebView web;
+    /** null depois que o WebView foi destruído (renderer encerrado ou Activity fechada): respostas tardias são descartadas. */
+    private volatile WebView web;
     private final File videos;
     /** Verdadeiro só enquanto a página principal for do próprio app (file:///android_asset/). */
     private final BooleanSupplier trusted;
@@ -112,12 +113,16 @@ final class WellnessBridge {
             (WaterReminder.allowed(activity) ? s.getInt("interval", 0) : 0);
     }
 
-    private boolean alive() { return !activity.isFinishing() && !activity.isDestroyed(); }
+    private boolean alive() { return web != null && !activity.isFinishing() && !activity.isDestroyed(); }
+
+    /** Solta o WebView (chamado antes de destruí-lo). */
+    void detach() { web = null; }
 
     private void reply(int id, Object value, String error) {
         String data = value == null ? "null" : JSONObject.wrap(value).toString();
         activity.runOnUiThread(() -> {
-            if (alive()) web.evaluateJavascript("window.finishWellness(" + id + "," + data + ","
+            WebView target = web;
+            if (alive() && target != null) target.evaluateJavascript("window.finishWellness(" + id + "," + data + ","
                 + (error == null ? "null" : JSONObject.quote(error)) + ")", null);
         });
     }
@@ -126,7 +131,7 @@ final class WellnessBridge {
     private void ok(int id, Object value) {
         if (value instanceof String) {
             activity.runOnUiThread(() -> {
-                if (alive()) web.evaluateJavascript("window.finishWellness(" + id + "," + JSONObject.quote((String)value) + ",null)", null);
+                { WebView target = web; if (alive() && target != null) target.evaluateJavascript("window.finishWellness(" + id + "," + JSONObject.quote((String)value) + ",null)", null); }
             });
         } else reply(id, value, null);
     }

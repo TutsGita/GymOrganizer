@@ -1,0 +1,31 @@
+/* Nutrição e água (frente C1). Tudo na cor de saúde; tokens de ui/tokens.css. */
+
+.water-total { display:flex; align-items:baseline; gap:var(--s2); flex-wrap:wrap; }
+.water-actions { display:flex; gap:var(--s2); flex-wrap:wrap; }
+.water-actions .btn { flex:1 1 auto; }
+.water-week-head { display:flex; justify-content:space-between; gap:var(--s3); border-top:1px solid var(--border); margin-top:var(--s1); padding-top:var(--s3); }
+.water-week { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:var(--s2); }
+.water-week li { display:flex; flex-direction:column; align-items:center; gap:var(--s1); }
+.water-col { position:relative; width:100%; max-width:28px; height:56px; border-radius:var(--r-sm); background:var(--surface-2); overflow:hidden; }
+.water-col i { position:absolute; left:0; right:0; bottom:0; background:color-mix(in srgb, var(--health) 55%, transparent); border-radius:var(--r-sm) var(--r-sm) 0 0; transition:height .25s var(--ease-out); }
+.water-col i.done { background:var(--health); border-radius:var(--r-sm); }
+.water-week li.today .small { color:var(--health); font-weight:600; }
+
+/* .day-nav vem junto com .month-nav (ui/app.css). */
+.day-nav { margin-block:calc(-1 * var(--s2)); }
+.day-nav .iconbtn:first-child, .day-nav .iconbtn:last-child { margin:0; }
+.food-summary .stats { margin-top:var(--s1); }
+.food-row { padding:0 var(--s2) 0 0; }
+.food-row .row-link { min-height:64px; }
+.food-status { padding:var(--s1) var(--s1) 0; }
+.row h3.wrap { white-space:normal; }
+.inline-field { display:flex; gap:var(--s2); }
+.inline-field .field-in { flex:1; min-width:0; }
+.inline-field .btn { flex:none; }
+.nutrient-set { border:0; margin:0; padding:0; min-width:0; }
+.nutrient-grid { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:var(--s3); margin-top:var(--s2); }
+/* Formulários da Saúde (.form.health): seleção em verde-água. Antes valia para todo .form e tingia a ficha e as metas. */
+.form.health .chips .chip[aria-pressed="true"] { background:var(--health-soft); color:var(--health); }
+.form.health .seg button[aria-pressed="true"] { color:var(--health); }
+.health-view .field-in:focus, .form.health .field-in:focus, .form:has(.btn.health) .field-in:focus { border-color:var(--health); box-shadow:0 0 0 1px var(--health); }
+@media (prefers-reduced-motion: reduce) { .water-col i { transition:none; } }

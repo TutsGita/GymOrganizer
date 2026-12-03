@@ -9,6 +9,7 @@ const P = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />, plus: <path d="M12 5v14M5 12h14" />, x: <path d="M6 6l12 12M18 6 6 18" />,
   more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
   play: <path d="M7 4.5v15l12-7.5z" />,
+  share: <><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" /></>,
   trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z" /></>,
   timer: <><circle cx="12" cy="13.5" r="7" /><path d="M12 10v3.5l2 2M10 3h4" /></>,
   scale: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M8 9a5 5 0 0 1 8 0l-3 2.5" /></>,

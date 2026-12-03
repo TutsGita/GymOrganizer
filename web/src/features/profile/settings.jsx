@@ -1,0 +1,92 @@
+// Página "Ajustes" (frente B, 0.7), aberta pela engrenagem do Perfil: open("settings").
+import { activeProfile, settings, setSetting } from "../../data/store.js";
+import { open, openSheet, toast } from "../../app/router.js";
+import { openLegacy, saveProfile } from "../../app/actions.js";
+import { Icon } from "../../ui/icons.jsx";
+import { Field, Row, Section, Seg, Stepper, Switch, Tile, TopBar } from "../../ui/kit.jsx";
+import { applyTheme } from "../../app/theme.js";
+import { APP_VERSION } from "../../app/version.js";
+import { InfoSheet, PRIVACY } from "./InfoSheets.jsx";
+import { startExport, startImport } from "./screen.jsx";
+import "./profile.css";
+
+const RESTS = [0, 30, 45, 60, 75, 90, 120, 150, 180, 240, 300];
+const restLabel = (s) => (s ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")} min` : "Desligado");
+
+export function SettingsPage() {
+  const profile = activeProfile.value;
+  const theme = settings.value.theme || "dark";
+  const unit = settings.value.unit === "lb" ? "lb" : "kg";
+  const modules = settings.value.modules || {};
+  const goal = profile?.trainingHabits?.weeklyGoal || settings.value.weeklyGoal || 3;
+  const auto = settings.value.autoBackup;
+  const autoMeta = !auto || auto.every === "off" || !auto.treeUri ? "Desligado · guarda cópias numa pasta do aparelho"
+    : auto.every === "week" ? "Toda semana" : "Depois de cada treino";
+
+  const setGoal = (n) => {
+    if (profile) saveProfile({ ...profile, trainingHabits: { ...profile.trainingHabits, weeklyGoal: n } });
+    else setSetting("weeklyGoal", n);
+  };
+  const setUnit = async (u) => {
+    await setSetting("unit", u);
+    toast(u === "lb" ? "Pesos em libras (lb)" : "Pesos em quilos (kg)");
+  };
+
+  return (
+    <div class="view">
+      <TopBar title="Ajustes" search={false} />
+
+      <Section label="Aparência">
+        <div class="card set-card">
+          <Field id="set-theme" label="Tema" as="fieldset">
+            <Seg labelledby="set-theme-label" value={theme} onChange={async (t) => { await setSetting("theme", t); applyTheme(t); }} options={[["dark", "Escuro"], ["light", "Claro"], ["system", "Do sistema"]]} />
+          </Field>
+        </div>
+      </Section>
+
+      <Section label="Treino">
+        <div class="card set-card">
+          <Field id="set-unit" label="Unidade de peso" as="fieldset" hint="Os registros continuam guardados em kg; muda só como aparecem e como você digita.">
+            <Seg labelledby="set-unit-label" value={unit} onChange={setUnit} options={[["kg", "Quilos (kg)"], ["lb", "Libras (lb)"]]} />
+          </Field>
+          <Field id="set-rest" label="Descanso padrão" hint="Começa ao concluir uma série. Cada exercício pode ter o seu na ficha.">
+            <select class="field-in" id="set-rest" aria-describedby="set-rest-msg" value={String(settings.value.rest ?? 90)} onChange={(e) => setSetting("rest", Number(e.currentTarget.value))}>
+              {RESTS.map((s) => <option key={s} value={s}>{restLabel(s)}</option>)}
+            </select>
+          </Field>
+          <Field id="set-goal" label="Meta semanal" hint="Treinos por semana. A Início mostra quanto falta.">
+            <Stepper id="set-goal" value={goal} onChange={setGoal} min={1} max={7} label="treinos por semana" unit={goal === 1 ? "treino" : "treinos"} />
+          </Field>
+        </div>
+      </Section>
+
+      <Section label="Início">
+        <div class="card set-card">
+          <div class="switch-row">
+            <Tile icon="drop" tone="health" />
+            <span class="grow"><span id="set-water">Água na Início</span><span class="small muted">Atalho de +250 ml no bloco Hoje</span></span>
+            <Switch tone="health" label="Água na Início" checked={modules.water !== false} onChange={(v) => setSetting("modules", { ...modules, water: v })} />
+          </div>
+        </div>
+      </Section>
+
+      <Section label="Backup e arquivos">
+        <div class="group">
+          <Row lead={<Tile icon="download" />} title="Exportar backup" meta="Perfis, treinos, pesagens, lembretes e sono em JSON" onClick={startExport} />
+          <Row lead={<Tile icon="upload" />} title="Importar backup" meta="Aceita backups desta versão e das anteriores" onClick={startImport} />
+          <Row lead={<Tile icon="refresh" />} title="Backup automático" meta={autoMeta} onClick={() => open("auto-backup")} />
+          <Row lead={<Tile icon="list" />} title="Importar ou exportar CSV" meta="Treinos em planilha, de e para outros apps" onClick={() => open("csv")} />
+        </div>
+        <p class="small faint">O backup do Android também pode guardar uma cópia na sua conta Google, sem os vídeos salvos.</p>
+      </Section>
+
+      <Section label="Privacidade e sobre">
+        <div class="group">
+          <Row lead={<Tile icon="shield" />} title="Privacidade" meta="Tudo fica no aparelho, sem conta e sem rastreamento" onClick={() => openSheet(() => <InfoSheet {...PRIVACY} />, PRIVACY.title)} />
+          <Row lead={<Tile icon="watch" />} title="Health Connect" meta={settings.value.healthConnect?.enabled ? "Ligado · sono, passos, peso e FC do relógio" : "Ler sono, passos, peso e FC do relógio"} onClick={() => open("health-connect")} /> {/* frente E */}
+          <Row lead={<Tile icon="info" />} title={`Gym Organizer ${APP_VERSION}`} meta="Novidades da versão" end={<span class="tag soon">versão anterior</span>} onClick={() => openLegacy("changelog")} />
+        </div>
+      </Section>
+    </div>
+  );
+}

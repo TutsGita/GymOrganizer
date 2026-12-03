@@ -65,7 +65,7 @@ describe("esquema v3", () => {
   it("banco novo nasce com as stores e índices do v3", async () => {
     const db = await openDatabase(uniqueName("v3-novo"));
     expect(db.version).toBe(SCHEMA_VERSION);
-    expect(SCHEMA_VERSION).toBe(3);
+    expect(SCHEMA_VERSION).toBe(4);
     for (const store of Object.keys(STORES)) expect(db.objectStoreNames.contains(store)).toBe(true);
     const tx = db.transaction(["reminderLog", "reminders", "sleep", "mesocycles"]);
     expect([...tx.objectStore("reminderLog").indexNames].sort()).toEqual(["profileId", "reminderId"]);
@@ -138,7 +138,7 @@ describe("backup v3", () => {
   it("ida e volta inclui lembretes, doses, sono e mesociclos", async () => {
     const source = await populated();
     const backup = await exportBackup(source, { now: 0 });
-    expect(backup).toMatchObject({ type: "gym-organizer-backup", format: 3, schemaVersion: 3 });
+    expect(backup).toMatchObject({ type: "gym-organizer-backup", format: 4, schemaVersion: 4 });
     expect(Object.keys(backup.data).sort()).toEqual([...DATA_STORES].sort());
     expect(backup.data.reminderLog).toHaveLength(3);
 
@@ -169,7 +169,7 @@ describe("backup v3", () => {
 
   it("recusa backup de esquema mais novo e registros sem chave", () => {
     const base = { type: "gym-organizer-backup", format: 3, data: { profiles: [{ id: "p" }] } };
-    expect(parseBackup(JSON.stringify({ ...base, schemaVersion: 4 })).error).toMatch(/versão mais nova/);
+    expect(parseBackup(JSON.stringify({ ...base, schemaVersion: 5 })).error).toMatch(/versão mais nova/);
     expect(parseBackup(JSON.stringify({ ...base, schemaVersion: 3 })).source).toBe("v3");
     expect(parseBackup(JSON.stringify({ ...base, data: { ...base.data, reminders: [{ name: "sem id" }] } })).error).toMatch(/sem "id"/);
     expect(parseBackup(JSON.stringify({ ...base, data: { ...base.data, sleep: [null] } })).error).toMatch(/registro inválido/);

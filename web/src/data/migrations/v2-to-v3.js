@@ -32,7 +32,8 @@ export function snapshotBeforeUpgrade(db, tx, { oldVersion, newVersion, now = Da
       at: now,
       from: oldVersion,
       to: newVersion,
-      backup: { type: "gym-organizer-backup", format: 2, schemaVersion: oldVersion, appVersion: "atualização do banco", exportedAt: new Date(now).toISOString(), data }
+      // Formato do backup que a versão antiga exportaria: v2 -> format 2, v3 -> format 3.
+      backup: { type: "gym-organizer-backup", format: Math.min(Math.max(oldVersion, 2), 3), schemaVersion: oldVersion, appVersion: "atualização do banco", exportedAt: new Date(now).toISOString(), data }
     });
   });
 }

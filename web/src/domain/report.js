@@ -7,12 +7,18 @@
 //   records,                                    // exercícios com 1RM acima de tudo o que veio antes
 //   weight: { first, last, change } | null,
 //   sleep: { nights, avgMinutes } | null,
-//   doses: { expected, taken, percent } | null
+//   doses: { expected, taken, percent } | null,
+//   rpe: { avg, sets } | null,                  // média do RPE anotado nas séries de trabalho do mês
+//   goalsDone: [meta],                          // metas atingidas no mês (doneAt no mês)
+//   muscles: [{ group, name, sets }]            // séries por grupo no mês (primário 1, secundário ½), > 0
 // }
+// Opções extras: `goals` (lista da store goals) e `lookup` (catálogo, para músculos secundários).
 import { e1rm, sessionSetCount, sessionVolume, workSets } from "./records.js";
 import { addDays, daysInMonth, localDateOf, localTimeOf } from "./calendar.js";
 import { occurrencesOn } from "./reminders.js";
 import { sleepMinutes } from "./sleep.js";
+import { VOLUME_GROUPS } from "./coach.js";
+import { goalsDoneBetween } from "./goals.js";
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const two = (v) => String(v).padStart(2, "0");
@@ -54,7 +60,34 @@ function best1rmOf(sessions, id) {
   return best;
 }
 
-export function monthReport({ sessions = [], measurements = [], reminders = [], logs = [], sleep = [] }, { year, month, now = Date.now() }) {
+// RPE médio das séries de trabalho que têm RPE anotado.
+function rpeOf(sessions) {
+  const values = sessions.flatMap((s) => (s.records || []).flatMap((r) => (r.sets || [])
+    .filter((set) => set.kind !== "warmup").map((set) => Number(set.rpe)).filter((v) => v >= 1 && v <= 10)));
+  return values.length ? { avg: Math.round((values.reduce((a, b) => a + b, 0) / values.length) * 10) / 10, sets: values.length } : null;
+}
+
+// Séries por grupo muscular (os grupos do treinador): primário conta 1, secundário ½.
+function musclesOf(sessions, lookup) {
+  const totals = new Map(VOLUME_GROUPS.map(([group]) => [group, 0]));
+  for (const s of sessions) {
+    for (const record of s.records || []) {
+      const sets = (record.sets || []).filter((set) => set.kind !== "warmup").length;
+      if (!sets) continue;
+      const exercise = lookup?.(record.id);
+      const primary = record.primaryMuscles?.length ? record.primaryMuscles : exercise?.primaryMuscles || [];
+      const secondary = exercise?.secondaryMuscles || [];
+      for (const [group, muscles] of VOLUME_GROUPS) {
+        if (primary.some((m) => muscles.includes(m))) totals.set(group, totals.get(group) + sets);
+        else if (secondary.some((m) => muscles.includes(m))) totals.set(group, totals.get(group) + sets * 0.5);
+      }
+    }
+  }
+  return VOLUME_GROUPS.map(([group, , name]) => ({ group, name, sets: totals.get(group) }))
+    .filter((m) => m.sets > 0).sort((a, b) => b.sets - a.sets);
+}
+
+export function monthReport({ sessions = [], measurements = [], reminders = [], logs = [], sleep = [], goals = [] }, { year, month, now = Date.now(), lookup } = {}) {
   const range = monthRange(year, month);
   const prevRange = monthRange(...Object.values(shiftMonth(year, month, -1)));
   const inMonth = sessions.filter((s) => sessionTime(s) >= range.start && sessionTime(s) < range.end);
@@ -106,6 +139,9 @@ export function monthReport({ sessions = [], measurements = [], reminders = [], 
     label: monthName(year, month), ...totals,
     previous: { sessions: prevTotals.sessions, volume: prevTotals.volume },
     strength: strength.filter((s) => s.gain > 0).slice(0, 3), records,
-    weight, sleep: sleepInfo, doses
+    weight, sleep: sleepInfo, doses,
+    rpe: rpeOf(inMonth),
+    goalsDone: goalsDoneBetween(goals, range.first, range.last),
+    muscles: musclesOf(inMonth, lookup)
   };
 }

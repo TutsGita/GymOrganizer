@@ -17,6 +17,10 @@
     <string name="widget_reminders_many" tools:ignore="PluralsCandidate">%1$d lembretes pendentes</string>
     <string name="widget_reminders_next">Próximo: %1$s às %2$s</string>
     <string name="widget_water">Água</string>
+    <!-- Leitor de tela (contentDescription da raiz clicável e da barra de água). -->
+    <string name="widget_workout_a11y">Próximo treino: %1$s. Toque para abrir o treino.</string>
+    <string name="widget_today_a11y">Hoje: %1$s. Toque para abrir a Saúde.</string>
+    <string name="widget_water_a11y">Água: %1$s de %2$s ml, %3$d%% da meta</string>
 
     <string name="widget_empty_title">Gym Organizer</string>
     <string name="widget_empty">Abra o app para sincronizar</string>

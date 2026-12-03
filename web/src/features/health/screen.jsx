@@ -1,4 +1,4 @@
-// Aba Saúde: Hoje (doses do dia e adesão), Lembretes (lista com liga/desliga) e Sono (diário).
+// Aba Saúde: Hoje (doses do dia, água e adesão), Nutrição (diário de alimentos), Lembretes e Sono.
 // Cor da aba: verde-água (--health). Lima continua sendo só de treino.
 import { signal } from "@preact/signals";
 import { myReminderLog, myReminders } from "../../data/store.js";
@@ -14,22 +14,30 @@ import { SleepView } from "./sleep.jsx";
 import { RestockSection } from "./stock.jsx";
 import { stockStatus, stockText } from "../../domain/stock.js";
 import { isOpenDose, relativeMinutes, useNow } from "./util.js";
+import { WaterSection } from "./water.jsx";
+import { NutritionView, nutritionDay } from "../nutrition/screen.jsx";
+import { useEffect, useState } from "preact/hooks";
+import { reminderBridge } from "../../platform/bridge.js";
+import { HealthConnectCard } from "../health-connect/HealthConnect.jsx"; // frente E
 
 // Sub-vista escolhida; sobrevive à troca de aba.
 export const healthView = signal("today");
-const VIEWS = [["today", "Hoje"], ["reminders", "Lembretes"], ["sleep", "Sono"]];
+const VIEWS = [["today", "Hoje"], ["nutrition", "Nutrição"], ["reminders", "Lembretes"], ["sleep", "Sono"]];
 
 export function HealthScreen() {
   const now = useNow();
   const view = healthView.value;
   const add = view === "sleep"
     ? <button class="iconbtn" type="button" aria-label="Registrar sono" onClick={() => open("sleep-edit", {})}><Icon name="plus" /></button>
+    : view === "nutrition"
+    ? <button class="iconbtn" type="button" aria-label="Adicionar alimento" onClick={() => open("food", { day: nutritionDay.value || undefined })}><Icon name="plus" /></button>
     : <button class="iconbtn" type="button" aria-label="Novo lembrete" onClick={() => open("reminder-edit", {})}><Icon name="plus" /></button>;
   return (
     <div class="view health-view">
       <TopBar root title="Saúde" action={add} />
       <Seg label="Seção da Saúde" value={view} onChange={(v) => { healthView.value = v; window.scrollTo?.(0, 0); }} options={VIEWS} />
       {view === "today" && <TodayView now={now} />}
+      {view === "nutrition" && <NutritionView now={now} />}
       {view === "reminders" && <RemindersView />}
       {view === "sleep" && <SleepView now={now} />}
       <MedicalNote />
@@ -82,9 +90,15 @@ function TodayView({ now }) {
   const logs = myReminderLog.value;
   const active = reminders.filter((r) => r.active !== false);
   if (!reminders.length) {
-    return <Empty tone="health" title="Nenhum lembrete ainda"
-      text="Cadastre remédios e suplementos para receber o aviso na hora e saber o que já tomou."
-      action={<button class="btn health" type="button" onClick={() => open("reminder-edit", {})}><Icon name="plus" /> Criar lembrete</button>} />;
+    return (
+      <>
+        <WaterSection now={now} />
+        <HealthConnectCard now={now} onOpen={() => open("health-connect")} />
+        <Empty tone="health" title="Nenhum lembrete ainda"
+          text="Cadastre remédios e suplementos para receber o aviso na hora e saber o que já tomou."
+          action={<button class="btn health" type="button" onClick={() => open("reminder-edit", {})}><Icon name="plus" /> Criar lembrete</button>} />
+      </>
+    );
   }
   const dues = dueToday(reminders, logs, now);
   const groups = [];
@@ -97,6 +111,7 @@ function TodayView({ now }) {
   return (
     <>
       {active.length > 0 && <NotifyNotice />}
+      {active.length > 0 && <ExactNotice />}
       {dues.length > 0 ? (
         <section class="section" aria-labelledby="doses-title">
           <div class="section-head">
@@ -116,9 +131,33 @@ function TodayView({ now }) {
           <p class="small muted">{next ? `Próxima: ${next.r.name}, ${formatDateBR(next.next.date)} às ${next.next.time}.` : active.length ? "Nenhuma dose futura nos lembretes ativos." : "Todos os lembretes estão pausados."}</p>
         </div>
       )}
+      <WaterSection now={now} />
+      <HealthConnectCard now={now} onOpen={() => open("health-connect")} />
       <RestockSection reminders={active} logs={logs} />
       <Adherence reminders={active} logs={logs} now={now} />
     </>
+  );
+}
+
+// Aviso discreto: sem "avisos pontuais" (alarme exato) o Android pode atrasar os lembretes alguns minutos.
+// canExact() é null no navegador e true antes do Android 12. Relido ao voltar para o app.
+function ExactNotice() {
+  const [exact, setExact] = useState(() => reminderBridge.canExact());
+  useEffect(() => {
+    const onVisible = () => { if (!document.hidden) setExact(reminderBridge.canExact()); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, []);
+  if (exact !== false) return null;
+  return (
+    <div class="notice" role="region" aria-labelledby="exact-title">
+      <span class="tile health"><Icon name="timer" /></span>
+      <div class="grow">
+        <h3 id="exact-title">Lembretes podem atrasar alguns minutos</h3>
+        <p class="small muted">Libere o horário exato para receber cada dose na hora marcada.</p>
+        <button type="button" class="btn sm health-outline" onClick={() => reminderBridge.requestExact()}>Permitir horário exato</button>
+      </div>
+    </div>
   );
 }
 

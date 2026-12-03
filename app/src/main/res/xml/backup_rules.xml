@@ -5,4 +5,6 @@
 <full-backup-content>
     <include domain="root" path="app_webview/Default/Local Storage" requireFlags="clientSideEncryption" />
     <include domain="root" path="app_webview/Default/Local Storage" requireFlags="deviceToDeviceTransfer" />
+    <!-- Fotos de progresso (frente C2, files/photos/): ficam só no aparelho. Não entram porque só o Local Storage
+         é incluído; um <exclude> fora de um caminho incluído é recusado pelo lint (FullBackupContent). -->
 </full-backup-content>

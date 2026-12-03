@@ -5,7 +5,7 @@ import { openDatabase } from "./db.js";
 import { migrateLegacyStorage, writeStores } from "./legacy.js";
 import { createRepos, deleteReminder } from "./repos/index.js";
 import { legacyChanged, loadStores, markLegacy, resyncFromLegacy, writeMirror } from "./sync.js";
-import { exportBackup, importBackup, parseBackup } from "./backup/backup.js";
+import { exportBackup, importBackup, parseBackup, pruneSnapshots } from "./backup/backup.js";
 import { STORES } from "./schema.js";
 import { IDBFactory as MemoryIDBFactory, IDBKeyRange as MemoryIDBKeyRange } from "fake-indexeddb";
 
@@ -39,6 +39,9 @@ export const myReminders = computed(() => ofActiveProfile("reminders").sort((a, 
 export const myReminderLog = computed(() => ofActiveProfile("reminderLog").sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)));
 export const mySleep = computed(() => ofActiveProfile("sleep").sort((a, b) => String(a.date ?? "").localeCompare(String(b.date ?? ""))));
 export const myMesocycles = computed(() => ofActiveProfile("mesocycles").sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0)));
+// v4: metas com data (prazo mais próximo primeiro) e fotos de progresso (mais recente primeiro).
+export const myGoals = computed(() => ofActiveProfile("goals").sort((a, b) => String(a.deadline ?? "").localeCompare(String(b.deadline ?? "")) || (a.createdAt ?? 0) - (b.createdAt ?? 0)));
+export const myPhotos = computed(() => ofActiveProfile("photos").sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? "")) || (b.createdAt ?? 0) - (a.createdAt ?? 0)));
 
 function withTimeout(promise, ms) {
   return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error("tempo esgotado")), ms))]);
@@ -145,6 +148,15 @@ export async function backupJson(appVersion) {
   flushMirror();
   const backup = await exportBackup(db, { appVersion });
   return JSON.stringify(backup);
+}
+
+// Frente D (0.7): cópia completa em `snapshots` antes de uma importação que acrescenta dados (CSV), como
+// importBackup faz antes de substituir tudo.
+export async function snapshotNow(reason) {
+  flushMirror();
+  const backup = await exportBackup(db, {});
+  await db.add("snapshots", { reason, at: Date.now(), backup });
+  await pruneSnapshots(db).catch(() => {});
 }
 
 export function previewBackup(text) {

@@ -1,10 +1,12 @@
 // Relatório do mês (página "report"): resumo na tela e imagem PNG para mandar ao treinador ou nutricionista.
 import { useState } from "preact/hooks";
-import { activeProfile, myMeasurements, myReminderLog, myReminders, mySessions, mySleep } from "../../data/store.js";
+import { activeProfile, myGoals, myMeasurements, myReminderLog, myReminders, mySessions, mySleep } from "../../data/store.js";
 import { toast } from "../../app/router.js";
 import { monthReport, shiftMonth } from "../../domain/report.js";
 import { formatDuration } from "../../domain/sleep.js";
-import { exerciseName } from "../../catalog/catalog.js";
+import { exerciseName, getExercise } from "../../catalog/catalog.js";
+import { goalTitle } from "../../domain/goals.js";
+import { formatDateBR, localDateOf } from "../../domain/calendar.js";
 import { formatKg, num0, num1 } from "../../core/numbers.js";
 import { savePng } from "../../platform/bridge.js";
 import { Icon } from "../../ui/icons.jsx";
@@ -26,8 +28,8 @@ function compareText(r) {
 function build(year, month) {
   return monthReport({
     sessions: mySessions.value, measurements: myMeasurements.value, reminders: myReminders.value,
-    logs: myReminderLog.value, sleep: mySleep.value
-  }, { year, month });
+    logs: myReminderLog.value, sleep: mySleep.value, goals: myGoals.value
+  }, { year, month, lookup: getExercise });
 }
 
 // Desenha o relatório num canvas 1080 × 1350 (formato retrato das redes), sempre no tema escuro da marca.
@@ -58,8 +60,11 @@ function drawReport(r, profileName) {
   const compare = compareText(r);
   if (compare) { g.fillStyle = "#a3a7af"; g.font = font(28); g.fillText(compare, P, y); y += 60; }
 
-  const heading = (text, color = "#c7f464") => { g.fillStyle = color; g.font = font(30, 600); g.fillText(text.toUpperCase(), P, y); y += 52; };
+  // Sem espaço para o rodapé, o resto fica de fora da imagem (continua na tela).
+  const full = (need) => y + need > H - P - 30;
+  const heading = (text, color = "#c7f464") => { if (full(110)) { y = H; return; } g.fillStyle = color; g.font = font(30, 600); g.fillText(text.toUpperCase(), P, y); y += 52; };
   const line = (left, right) => {
+    if (full(20)) return;
     g.fillStyle = "#ecedef"; g.font = font(34, 500); g.fillText(clip(g, left, W - 2 * P - 260), P, y);
     g.fillStyle = "#c7f464"; g.font = font(34, 700); const w = g.measureText(right).width; g.fillText(right, W - P - w, y); y += 54;
   };
@@ -68,7 +73,18 @@ function drawReport(r, profileName) {
     for (const s of r.strength) line(exerciseName(s.id), `${num1(s.before)} → ${num1(s.after)} kg`);
     y += 16;
   }
+  if (r.goalsDone.length) {
+    heading("Metas atingidas");
+    for (const goal of r.goalsDone.slice(0, 3)) line(goalTitle(goal, exerciseName), formatDateBR(localDateOf(goal.doneAt)).slice(0, 5));
+    y += 16;
+  }
+  if (r.muscles.length && y < H - 420) {
+    heading("Séries por músculo");
+    for (const m of r.muscles.slice(0, 4)) line(m.name[0].toUpperCase() + m.name.slice(1), `${num1(m.sets)} séries`);
+    y += 16;
+  }
   const health = [];
+  if (r.rpe) health.push(["RPE médio", `${num1(r.rpe.avg)} (${r.rpe.sets} séries)`]);
   if (r.weight) health.push(["Peso", `${num1(r.weight.last)} kg (${signed(r.weight.change, " kg")})`]);
   if (r.sleep) health.push(["Sono médio", `${formatDuration(r.sleep.avgMinutes)} · ${r.sleep.nights} noites`]);
   if (r.doses) health.push(["Doses tomadas", `${r.doses.percent}% (${r.doses.taken} de ${r.doses.expected})`]);
@@ -94,9 +110,9 @@ function clip(g, text, max) {
   return `${t}…`;
 }
 
-export function ReportPage() {
+export function ReportPage({ year, month }) {
   const today = new Date();
-  const [when, setWhen] = useState({ year: today.getFullYear(), month: today.getMonth() + 1 });
+  const [when, setWhen] = useState(() => (Number.isInteger(year) && month >= 1 && month <= 12 ? { year, month } : { year: today.getFullYear(), month: today.getMonth() + 1 }));
   const r = build(when.year, when.month);
   const isCurrent = when.year === today.getFullYear() && when.month === today.getMonth() + 1;
   const go = (delta) => setWhen(shiftMonth(when.year, when.month, delta));
@@ -117,7 +133,7 @@ export function ReportPage() {
         <h2 aria-live="polite">{r.label[0].toUpperCase() + r.label.slice(1)}{isCurrent ? " (até hoje)" : ""}</h2>
         <button type="button" class="iconbtn" aria-label="Próximo mês" disabled={isCurrent} onClick={() => go(1)}><Icon name="right" /></button>
       </div>
-      <div class="stats report-stats">
+      <div class="stats two">
         <div><span class="small muted">Treinos</span><strong class="num">{num0(r.sessions)}</strong></div>
         <div><span class="small muted">Tempo</span><strong class="num">{hours(r.minutes)}</strong></div>
         <div><span class="small muted">Volume</span><strong class="num">{num0(r.volume)} kg</strong></div>
@@ -133,9 +149,25 @@ export function ReportPage() {
           </ul>
         </Section>
       )}
-      {(r.weight || r.sleep || r.doses) && (
-        <Section label="Corpo e saúde">
+      {r.goalsDone.length > 0 && (
+        <Section label="Metas atingidas">
           <ul class="group" role="list">
+            {r.goalsDone.map((g) => <li class="row" key={g.id}><div class="body"><h3>{goalTitle(g, exerciseName)}</h3><div class="small muted num">Atingida em {formatDateBR(localDateOf(g.doneAt))}</div></div><Icon name="check" /></li>)}
+          </ul>
+        </Section>
+      )}
+      {r.muscles.length > 0 && (
+        <Section label="Séries por músculo">
+          <ul class="group" role="list">
+            {r.muscles.map((m) => <li class="row" key={m.group}><div class="body"><h3>{m.name[0].toUpperCase() + m.name.slice(1)}</h3></div><span class="num">{num1(m.sets)} séries</span></li>)}
+          </ul>
+          <p class="small muted">Exercício em que o músculo só ajuda conta meia série.</p>
+        </Section>
+      )}
+      {(r.weight || r.sleep || r.doses || r.rpe) && (
+        <Section label="Esforço, corpo e saúde">
+          <ul class="group" role="list">
+            {r.rpe && <li class="row"><div class="body"><h3>RPE médio</h3><div class="small muted num">{r.rpe.sets} séries com RPE anotado</div></div><span class="num">{num1(r.rpe.avg)}</span></li>}
             {r.weight && <li class="row"><div class="body"><h3>Peso</h3><div class="small muted num">{formatKg(r.weight.first)} → {formatKg(r.weight.last)}</div></div><span class="num">{signed(r.weight.change, " kg")}</span></li>}
             {r.sleep && <li class="row"><div class="body"><h3>Sono médio</h3><div class="small muted">{r.sleep.nights} noites registradas</div></div><span class="num">{formatDuration(r.sleep.avgMinutes)}</span></li>}
             {r.doses && <li class="row"><div class="body"><h3>Doses tomadas</h3><div class="small muted num">{r.doses.taken} de {r.doses.expected}</div></div><span class="num">{r.doses.percent}%</span></li>}

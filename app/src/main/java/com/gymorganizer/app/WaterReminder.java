@@ -62,15 +62,20 @@ public final class WaterReminder extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context context, Intent intent) {
-        if (intent.getAction() == null && allowed(context) && preferences(context).getInt("interval", 0) > 0) {
-            SharedPreferences settings = preferences(context);
-            int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-            if (hour >= settings.getInt("start", 8) && hour <= settings.getInt("end", 21)) notifyWater(context);
-        }
-        schedule(context);
+        Context app = context.getApplicationContext();
+        boolean alarm = intent == null || intent.getAction() == null;
+        PendingResult pending = goAsync();
+        Background.receive(pending, () -> {
+            if (alarm && allowed(app) && preferences(app).getInt("interval", 0) > 0) {
+                SharedPreferences settings = preferences(app);
+                int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+                if (hour >= settings.getInt("start", 8) && hour <= settings.getInt("end", 21)) notifyWater(app);
+            }
+            schedule(app);
+        });
     }
 
-    private void notifyWater(Context context) {
+    private static void notifyWater(Context context) {
         NotificationManager manager = context.getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel(CHANNEL, "Lembretes de água", NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(context, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);

@@ -1,5 +1,6 @@
 import { activeWorkout, data, myPlans, myPrograms, mySessions } from "../../data/store.js";
-import { open, workoutOpen } from "../../app/router.js";
+import { open, openSheet, workoutOpen } from "../../app/router.js";
+import { PlateSheet } from "../workout/plates.jsx";
 import { startEmpty, startPlan } from "../../app/actions.js";
 import { Icon } from "../../ui/icons.jsx";
 import { Empty, Row, Section, Tile, TopBar } from "../../ui/kit.jsx";
@@ -64,6 +65,8 @@ export function TrainScreen() {
       <Section label="Exercícios">
         <div class="group">
           <Row lead={<Tile icon="dumbbell" />} title="Biblioteca de exercícios" meta={catalogState.value === "ready" ? `${num0(catalogSize())} exercícios com instruções em português` : "Carregando catálogo…"} onClick={() => open("library")} />
+          <Row lead={<Tile icon="layers" />} title="Calculadora de anilhas" meta="Quais anilhas pôr em cada lado da barra"
+            onClick={() => openSheet(() => <PlateSheet />, "Calculadora de anilhas")} />
         </div>
       </Section>
       {mySessions.value.length === 0 && plans.length > 0 && <p class="small faint">Dica: o primeiro treino registrado alimenta a coluna “Anterior” e os recordes.</p>}

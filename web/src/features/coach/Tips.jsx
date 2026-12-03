@@ -30,9 +30,9 @@ export function TipItem({ tip, compact = false }) {
   const act = tipAction(tip, { nextPlanId: next?.plan?.id || null, hasPlans: myPlans.value.length > 0 });
   return (
     <article class={`co-tip${compact ? " clamp" : ""}`}>
-      <span class={`co-sev ${look.tone}`} aria-hidden="true"><Icon name={look.icon} /></span>
+      <span class={`tile ${look.tone}`} aria-hidden="true"><Icon name={look.icon} /></span>
       <div>
-        <h3><span class="co-sr">{look.label}: </span>{tip.title}</h3>
+        <h3><span class="sr-only">{look.label}: </span>{tip.title}</h3>
         <p>{tip.text}</p>
         <div class="co-acts">
           {act && <button type="button" class={`go${act.type === "health" ? " health" : ""}`} onClick={() => run(act)}>{act.label}</button>}

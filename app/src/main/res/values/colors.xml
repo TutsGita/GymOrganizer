@@ -1,10 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tokens do Gym Organizer usados nos widgets (fundo escuro). -->
-    <color name="widget_background">#0F1013</color>
-    <color name="widget_surface">#1A1C21</color>
-    <color name="widget_text">#ECEDEF</color>
-    <color name="widget_text_secondary">#A3A7AF</color>
-    <color name="widget_accent">#C7F464</color>
-    <color name="widget_health">#5EEAD4</color>
+    <!-- Tokens do Gym Organizer usados nos widgets: tema claro (DESIGN.md, :root[data-theme="light"]).
+         O escuro fica em values-night/colors.xml. -->
+    <color name="widget_background">#FFFFFF</color>
+    <color name="widget_surface">#E4E4DF</color>
+    <color name="widget_track">#E7E7E3</color>
+    <color name="widget_text">#15171B</color>
+    <color name="widget_text_secondary">#565A62</color>
+    <!-- Lima vira oliva no claro (lima nunca como texto no tema claro). -->
+    <color name="widget_accent">#4A6311</color>
+    <color name="widget_health">#0F766E</color>
+    <!-- Fundo da janela na abertura (marca), igual nos dois temas. -->
+    <color name="splash_background">#0F1013</color>
 </resources>

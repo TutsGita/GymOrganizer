@@ -25,7 +25,7 @@
 //    treinado de novo, a janela do novo estímulo cresce × (1 + 0,5 × fadiga restante).
 // 7. Recuperação = 100 × (1 − fadiga total), arredondada para baixo. Estados: "fresca" ≥ 90%, "recuperando" 50–89%, "fadigada" < 50%.
 //    `readyAt` é quando chega a 90%. Sem estímulo nos últimos 8 dias = 100%.
-import { e1rm } from "./records.js";
+import { e1rmLoose as e1rm } from "./records.js";
 import { MUSCLE_NAMES } from "./muscles.js";
 
 export const MUSCLE_SIZES = {
@@ -177,3 +177,25 @@ export function estimateRecovery(sessions, { now = Date.now(), lookup, profileId
 }
 
 export const recoveryByMuscle = (list) => new Map(list.map((item) => [item.muscle, item]));
+
+// Músculos principais de uma ficha que ainda estão fadigados (< 50%), para avisar antes de começar.
+// Principal = primário de algum exercício da ficha; ordem: mais séries planejadas primeiro.
+// planFatigue(ficha, estimateRecovery(...), { lookup }) -> null | { muscles: [item da recuperação], text }
+export function planFatigue(plan, recoveryList, { lookup, states = ["fadigada"] } = {}) {
+  if (!plan?.exercises?.length || !recoveryList?.length) return null;
+  const weight = new Map();
+  for (const item of plan.exercises) {
+    for (const muscle of lookup?.(item.id)?.primaryMuscles || []) weight.set(muscle, (weight.get(muscle) || 0) + (Number(item.sets) || 1));
+  }
+  const byMuscle = recoveryByMuscle(recoveryList);
+  const tired = [...weight].sort((a, b) => b[1] - a[1])
+    .map(([muscle]) => byMuscle.get(muscle))
+    .filter((item) => item && states.includes(item.state));
+  if (!tired.length) return null;
+  const names = tired.slice(0, 3).map((item) => item.name);
+  const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];
+  return {
+    muscles: tired,
+    text: `${list[0].toUpperCase()}${list.slice(1)} ${tired.length > 1 ? "ainda estão fadigados" : "ainda está fadigado"}. Treine com cargas um pouco menores ou escolha outra ficha hoje.`
+  };
+}

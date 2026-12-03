@@ -87,7 +87,7 @@ export function ReminderEditor({ id, kind }) {
   return (
     <div class="view">
       <TopBar title={existing ? "Editar lembrete" : "Novo lembrete"} search={false} />
-      <form class="form" ref={formRef} noValidate onSubmit={submit}>
+      <form class="form health" ref={formRef} noValidate onSubmit={submit}>
         <Field as="fieldset" id="rem-kind" label="Tipo" error={err("kind")}>
           <Seg labelledby="rem-kind-label" value={form.kind} onChange={(v) => set("kind", v)} options={KINDS} />
         </Field>

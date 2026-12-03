@@ -57,12 +57,22 @@ final class PlanPdf {
             block(slot.getString("label") + "  ·  " + slot.getString("name"), 16, true, ACCENT, 6);
             block(slot.optString("note"), 11, false, SECONDARY, 6);
             JSONArray exercises = slot.getJSONArray("exercises");
+            String previousGroup = "";
             for (int j = 0; j < exercises.length(); j++) {
                 JSONObject exercise = exercises.getJSONObject(j);
+                // Campos opcionais (0.7): "group" ("Bi-set A"), "repsText" ("8–12") e "rest" (segundos).
+                String group = exercise.optString("group", "");
                 if (y + 43 > HEIGHT - MARGIN) nextPage();
+                if (!group.isEmpty() && !group.equals(previousGroup)) {
+                    block(group.toUpperCase() + "  ·  alterne as séries; descanso no fim da rodada", 10, true, ACCENT, 3);
+                }
+                previousGroup = group;
+                String reps = exercise.optString("repsText", "");
+                if (reps.isEmpty()) reps = String.valueOf(exercise.getInt("reps"));
+                int rest = exercise.optInt("rest", 0);
                 block((j + 1) + ". " + exercise.getString("name"), 12, true, INK, 1);
-                block(exercise.getInt("sets") + " séries  ·  " + exercise.getInt("reps") + " reps  ·  "
-                    + exercise.getString("load"), 11, false, SECONDARY, 4);
+                block(exercise.getInt("sets") + " séries  ·  " + reps + " reps  ·  "
+                    + exercise.getString("load") + (rest > 0 ? "  ·  descanso " + rest + " s" : ""), 11, false, SECONDARY, 4);
                 block(exercise.optString("note"), 11, false, SECONDARY, 6);
             }
             y += 12;

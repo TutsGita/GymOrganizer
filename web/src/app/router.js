@@ -4,7 +4,26 @@ import { signal } from "@preact/signals";
 export const TABS = ["home", "train", "health", "history", "profile"];
 const roots = () => Object.fromEntries(TABS.map((tab) => [tab, [{ name: tab }]]));
 
-export const nav = signal({ tab: "home", stacks: roots() });
+// Volta do app legado (frente C1): openLegacy guarda { tab, stacks } na sessionStorage e o boot restaura uma vez.
+const NAV_KEY = "gym-organizer-nav";
+function restoredNav() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(NAV_KEY) || "null");
+    sessionStorage.removeItem(NAV_KEY);
+    if (!saved || !TABS.includes(saved.tab)) return null;
+    const stacks = roots();
+    for (const tab of TABS) {
+      const stack = saved.stacks?.[tab];
+      if (Array.isArray(stack) && stack.length && stack.every((p) => p && typeof p.name === "string") && stack[0].name === tab) stacks[tab] = stack;
+    }
+    return { tab: saved.tab, stacks };
+  } catch { return null; }
+}
+export function rememberNav() {
+  try { sessionStorage.setItem(NAV_KEY, JSON.stringify(nav.value)); } catch { /* sem armazenamento */ }
+}
+
+export const nav = signal(restoredNav() || { tab: "home", stacks: roots() });
 export const sheet = signal(null);          // { title?, render: (close) => jsx }
 export const paletteOpen = signal(false);
 export const workoutOpen = signal(false);
@@ -40,11 +59,20 @@ export function switchTab(tab) {
 
 // Voltar: fecha o que está por cima (confirmação, folha, busca, treino), depois desempilha a aba,
 // depois volta para a Início. Na raiz da Início devolve false e o Android fecha o app.
+// A1: guarda de saída. A página registra uma função que devolve true quando tratou o Voltar
+// (ex.: abriu "Descartar alterações?"). setLeaveGuard devolve a função que remove o registro.
+let leaveGuard = null;
+export function setLeaveGuard(fn) {
+  leaveGuard = fn;
+  return () => { if (leaveGuard === fn) leaveGuard = null; };
+}
+
 export function back() {
   if (confirmState.value) { confirmState.value = null; return true; }
   if (sheet.value) { sheet.value = null; return true; }
   if (paletteOpen.value) { paletteOpen.value = false; return true; }
   if (workoutOpen.value) { workoutOpen.value = false; return true; }
+  if (leaveGuard && leaveGuard()) return true; // A1: página com alterações não salvas pergunta antes
   const { tab, stacks } = nav.value;
   if (stacks[tab].length > 1) {
     nav.value = { tab, stacks: { ...stacks, [tab]: stacks[tab].slice(0, -1) } };

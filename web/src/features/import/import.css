@@ -1,0 +1,5 @@
+/* Frente D (0.7): backup automático, CSV e importar ficha. Só tokens de ui/tokens.css. */
+.ib-lead { max-width:62ch; padding-inline:var(--s1); }
+.ib-help { max-width:62ch; padding-inline:var(--s1); }
+.ib-fields { display:flex; flex-direction:column; gap:var(--s4); }
+.ib-actions { display:flex; flex-direction:column; gap:var(--s3); }

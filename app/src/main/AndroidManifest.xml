@@ -4,6 +4,15 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- "Avisos pontuais" (opcional, pedido pela pessoa no app): lembretes e fim do descanso no horário exato.
+         Negada por padrão no Android 14+; sem ela o app usa alarmes inexatos. Sem USE_EXACT_ALARM. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Frente E: Health Connect, só LEITURA (Android 14+), pedida pela pessoa em Ajustes › Health Connect.
+         Nada é escrito no Health Connect. Veja docs/seguranca.md. -->
+    <uses-permission android:name="android.permission.health.READ_STEPS" />
+    <uses-permission android:name="android.permission.health.READ_SLEEP" />
+    <uses-permission android:name="android.permission.health.READ_WEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
@@ -13,7 +22,7 @@
         android:fullBackupContent="@xml/backup_rules"
         android:dataExtractionRules="@xml/data_extraction_rules" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round"
         android:usesCleartextTraffic="false" android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@style/Theme.Gym">
         <receiver android:name=".WaterReminder" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -27,9 +36,14 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
         <receiver android:name=".WorkoutNotice" android:exported="false" />
+        <!-- Fichas exportadas (.gymplan.json) em cache/shared/, só leitura e só com a permissão temporária
+             do Intent de compartilhar. -->
+        <provider android:name=".SharedFileProvider" android:authorities="${applicationId}.files"
+            android:exported="false" android:grantUriPermissions="true" />
         <receiver android:name=".WorkoutWidget" android:exported="false"
             android:label="@string/widget_workout_label">
             <intent-filter>
@@ -44,12 +58,35 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info" />
         </receiver>
-        <activity android:name=".MainActivity" android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden">
+        <!-- singleTask: ficha aberta por outro app chega na mesma janela (onNewIntent), sem um segundo WebView.
+             uiMode fica fora de configChanges: trocar o modo escuro do sistema recria a tela com o tema certo. -->
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- Abrir ou receber uma ficha (.gymplan.json). O conteúdo é validado em PlanFile; nada é repassado. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/json" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/json" />
+            </intent-filter>
         </activity>
+        <!-- Frente E: justificativa de privacidade do Health Connect (Android 14+). Só o sistema (quem tem
+             START_VIEW_PERMISSION_USAGE) abre; a MainActivity mostra a página "Health Connect" da interface. -->
+        <activity-alias android:name=".HealthPermissionsRationale" android:exported="true"
+            android:targetActivity=".MainActivity"
+            android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW_PERMISSION_USAGE" />
+                <category android:name="android.intent.category.HEALTH_PERMISSIONS" />
+            </intent-filter>
+        </activity-alias>
     </application>
 </manifest>

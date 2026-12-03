@@ -1,6 +1,7 @@
 // Única porta para as interfaces Java (window.GymBackup, GymWellness, GymPlan, GymScreen, GymReminders, GymWidgets).
 // No navegador e nos testes, as funções caem num fake que não faz nada.
 import { formatKg } from "../core/numbers.js";
+import { buildPlanFile, planFilename } from "./plan-file.js";
 
 const native = (name) => (typeof window !== "undefined" ? window[name] : undefined);
 
@@ -24,14 +25,24 @@ export const bridge = {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
     return true;
   },
-  // Abre o seletor de arquivos. O Android responde em window.gymBackupLoaded(texto, erro).
-  pickJson(onText) {
-    window.gymBackupLoaded = (text, error) => onText(text, error);
+  // Abre o seletor de arquivos e chama onText(texto, erro). No Android o texto (até 20 MB) não vem pela
+  // evaluateJavascript: o Android avisa em window.gymBackupReady(erro) e o texto é buscado por
+  // GymBackup.takeLoaded() (frente D, 0.7). A API para quem chama não mudou.
+  pickJson(onText, accept = "application/json,.json") {
     const backup = native("GymBackup");
-    if (backup) { backup.pickJson(); return; }
+    if (backup) {
+      window.gymBackupReady = (error) => {
+        if (error) { onText(null, error); return; }
+        const text = call("GymBackup", "takeLoaded");
+        if (typeof text === "string" && text) onText(text, null);
+        else onText(null, "Não foi possível ler o arquivo.");
+      };
+      backup.pickJson();
+      return;
+    }
     const input = document.createElement("input");
     input.type = "file";
-    input.accept = "application/json,.json";
+    input.accept = accept;
     input.onchange = async () => {
       const file = input.files?.[0];
       if (!file) return;
@@ -40,8 +51,12 @@ export const bridge = {
     };
     input.click();
   },
+  // Qualquer arquivo de texto (CSV): mesmo seletor e mesmo limite do backup.
+  pickText(onText) { this.pickJson(onText, ".csv,text/csv,text/plain,text/comma-separated-values"); },
   // Cor da barra de status e de navegação do Android.
-  screenColors(top, bottom) { native("GymScreen")?.apply(top, bottom); }
+  screenColors(top, bottom) { native("GymScreen")?.apply(top, bottom); },
+  // A interface pintou pela primeira vez: o Android marca o fim da abertura (reportFullyDrawn). Uma vez só.
+  ready() { call("GymScreen", "ready"); }
 };
 
 // window.GymReminders: notificações de remédios e suplementos (Reminders.java).
@@ -73,7 +88,19 @@ export const reminderBridge = {
   // Dose resolvida no app: o Android cancela a notificação e não avisa de novo.
   markTaken(id, date, time) { return Boolean(call("GymReminders", "markTaken", id, date, time)); },
   // "Desfazer" no app: a dose volta a pendente também no Android.
-  unmarkTaken(id, date, time) { return Boolean(call("GymReminders", "unmarkTaken", id, date, time)); }
+  unmarkTaken(id, date, time) { return Boolean(call("GymReminders", "unmarkTaken", id, date, time)); },
+  // Avisos pontuais (alarme exato). true/false no Android (true antes do Android 12); null no navegador.
+  canExact() {
+    const allowed = call("GymReminders", "canExact");
+    return allowed === undefined ? null : Boolean(allowed);
+  },
+  // Abre a tela "Alarmes e lembretes" do Android. Não há resposta direta: ao voltar para o app (visibilitychange),
+  // consulte canExact() de novo; o Android já reagenda os lembretes sozinho.
+  requestExact() {
+    if (!native("GymReminders")) return false;
+    call("GymReminders", "requestExact");
+    return true;
+  }
 };
 
 // Salva um PNG (data URL do canvas). No Android abre "salvar como" e depois o compartilhar; no navegador, baixa.
@@ -93,8 +120,62 @@ export function savePng(dataUrl, filename) {
 export const workoutBridge = {
   get available() { return Boolean(native("GymWorkout")); },
   update(payload) { return Boolean(call("GymWorkout", "update", JSON.stringify(payload))); },
-  clear() { call("GymWorkout", "clear"); }
+  clear() { call("GymWorkout", "clear"); },
+  // true uma vez se a pessoa dispensou a notificação do treino (o app a recria ao voltar à frente).
+  consumeDismissed() { return Boolean(call("GymWorkout", "consumeDismissed")); }
 };
+
+// window.GymFiles (FilesBridge.java): backup automático em pasta, CSV e fichas como arquivo.
+// Resultados assíncronos chegam como eventos na window: "gymbackupfolder" { ok, name?, error? },
+// "gymautobackup" { ok, name?, error? } e "gymplanfile" (ficha recebida; leia com takeSharedPlan()).
+export const fileBridge = {
+  get available() { return Boolean(native("GymFiles")); },
+  // Abre o seletor de pasta do Android; a escolha chega no evento "gymbackupfolder".
+  pickBackupFolder() { if (!native("GymFiles")) return false; call("GymFiles", "pickBackupFolder"); return true; },
+  // { name } da pasta com permissão válida, ou null.
+  backupFolder() {
+    const raw = call("GymFiles", "backupFolder");
+    if (typeof raw !== "string" || !raw) return null;
+    try { return JSON.parse(raw); } catch { return null; }
+  },
+  forgetBackupFolder() { call("GymFiles", "forgetBackupFolder"); },
+  // Grava gym-organizer-AAAA-MM-DD.json na pasta e mantém os `keep` mais novos. false se nem começou.
+  writeAutoBackup(json, keep) { return Boolean(call("GymFiles", "writeAutoBackup", json, Number(keep) || 5)); },
+  // Ficha recebida de outro app: { plan } (já validada pelo Android), { error } ou null.
+  takeSharedPlan() {
+    const raw = call("GymFiles", "takeSharedPlan");
+    if (typeof raw !== "string" || !raw) return null;
+    try { return JSON.parse(raw); } catch { return null; }
+  }
+};
+
+// Salva um CSV ("salvar como" no Android; download no navegador). O BOM faz o Excel ler acentos.
+export function exportCsv(text, filename) {
+  const content = text.startsWith("\uFEFF") ? text : "\uFEFF" + text;
+  if (native("GymFiles")) return Boolean(call("GymFiles", "exportCsv", content, filename));
+  return download(content, filename, "text/csv");
+}
+
+function download(content, filename, type) {
+  if (typeof document === "undefined") return false;
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([content], { type }));
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  return true;
+}
+
+// Compartilha uma ficha (ou as fichas de uma rotina) como arquivo .gymplan.json.
+// plans: uma ficha ou uma lista; nameOf(id) dá o nome do exercício (vai junto para quem não tem o mesmo catálogo);
+// program: { name, mode } opcional para recriar a rotina do outro lado.
+export function sharePlan(plans, { nameOf, program } = {}) {
+  const file = buildPlanFile(plans, { nameOf, program });
+  const json = JSON.stringify(file);
+  const filename = planFilename(program?.name || file.plans[0]?.name);
+  if (native("GymFiles")) return Boolean(call("GymFiles", "sharePlan", json, program?.name || file.plans[0]?.name || ""));
+  return download(json, filename, "application/json");
+}
 
 // window.GymWidgets: dados dos widgets "Próximo treino" e "Hoje" e a rota pedida por widget ou notificação.
 export const widgetBridge = {
@@ -105,6 +186,25 @@ export const widgetBridge = {
     const route = call("GymWidgets", "consumeRoute");
     return typeof route === "string" ? route : "";
   }
+};
+
+// window.GymHealth (HealthConnectBridge.java, frente E): LEITURA do Health Connect no Android 14+.
+// Tipos: "steps", "sleep", "weight", "restingHr". Respostas assíncronas como eventos na window:
+// "gymhealth" { granted } depois do pedido de permissão e "gymhealthdata" { ok, steps, sleep, weights, restingHr, errors? }.
+export const healthBridge = {
+  // "ok", "old" (Android antes do 14), "unavailable" (sem o serviço) ou null (navegador, sem ponte).
+  status() {
+    const s = call("GymHealth", "available");
+    return typeof s === "string" ? s : null;
+  },
+  granted() {
+    const raw = call("GymHealth", "granted");
+    try { const list = JSON.parse(raw || "[]"); return Array.isArray(list) ? list : []; } catch { return []; }
+  },
+  request(types) { return Boolean(call("GymHealth", "request", JSON.stringify(types || []))); },
+  // Até 30 dias por leitura (o Android corta o excesso). false se não começou (já há uma leitura em andamento).
+  read(fromMs, toMs) { return Boolean(call("GymHealth", "read", Number(fromMs), Number(toMs))); },
+  openSettings() { return Boolean(call("GymHealth", "openSettings")); }
 };
 
 export function backupFilename(now = new Date()) {
@@ -118,7 +218,9 @@ export function exportPlanPdf(plan, nameOf) {
   const payload = {
     name: plan.name, mode: "Ficha de treino",
     slots: [{ label: "Ficha", name: plan.name, note: plan.note || "", exercises: plan.exercises.map((row) => ({
-      name: nameOf(row.id), sets: Number(row.sets) || 1, reps: Number(row.reps) || 1, load: formatKg(Number(row.weight) || 0), note: row.note || ""
+      name: nameOf(row.id), sets: Number(row.sets) || 1, reps: Number(row.reps) || 1, load: formatKg(Number(row.weight) || 0), note: row.note || "",
+      // A1 (opcionais): faixa de reps, descanso e rótulo do bi-set ("Bi-set A"), montados pela página da ficha.
+      repsText: row.repsText || "", rest: Number(row.rest) || 0, group: row.groupLabel || ""
     })) }]
   };
   if (pdf) { pdf.exportPdf(JSON.stringify(payload)); return true; }

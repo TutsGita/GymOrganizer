@@ -4,7 +4,7 @@ import { computed, signal } from "@preact/signals";
 import { activeProfile, activeProfileId, data, settings } from "../../data/store.js";
 import { catalogVersion, exerciseName, getExercise } from "../../catalog/catalog.js";
 import { analyze } from "../../domain/coach.js";
-import { estimateRecovery } from "../../domain/recovery.js";
+import { estimateRecovery, planFatigue } from "../../domain/recovery.js";
 import { buildCoachContext, visibleTips } from "./logic.js";
 
 const EMPTY = Object.freeze([]);
@@ -52,3 +52,8 @@ export const recovery = computed(() => {
 });
 
 export const activeMesocycles = computed(() => mesocycles.value.filter((m) => m.profileId === activeProfileId.value && m.status === "active"));
+
+// Músculos principais da ficha ainda fadigados (planFatigue), para o aviso do próximo treino e ao iniciar.
+export function fatigueFor(plan) {
+  return plan ? planFatigue(plan, recovery.value, { lookup: getExercise }) : null;
+}

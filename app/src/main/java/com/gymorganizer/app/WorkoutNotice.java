@@ -15,13 +15,17 @@ import org.json.JSONObject;
 /**
  * Notificação fixa durante o treino: nome do treino, tempo decorrido ou contagem do descanso e a próxima
  * série. Não é serviço em primeiro plano (sem permissão extra nem declaração na Play); o app atualiza a
- * notificação a cada mudança do treino. No fim do descanso, um alarme inexato avisa com vibração se o
- * app não estiver na frente.
+ * notificação a cada mudança do treino. No fim do descanso, um alarme avisa com vibração se o
+ * app não estiver na frente (alarme exato com "avisos pontuais", inexato sem). Se a pessoa dispensar a
+ * notificação, o app é avisado (consumeDismissed) e a recria quando volta à frente com o treino em andamento.
  */
 public final class WorkoutNotice extends BroadcastReceiver {
     static final String CHANNEL = "workout_live";
     static final String CHANNEL_REST = "workout_rest";
     static final String ACTION_REST_END = "com.gymorganizer.app.REST_END";
+    /** A pessoa dispensou a notificação fixa (Android 14+ permite arrastar mesmo "ongoing"). */
+    static final String ACTION_DISMISSED = "com.gymorganizer.app.WORKOUT_DISMISSED";
+    private static final int DISMISS_ID = 405;
     private static final int ID = 403;
     private static final int REST_ID = 404;
     private static final int MAX_TEXT = 120;
@@ -50,6 +54,26 @@ public final class WorkoutNotice extends BroadcastReceiver {
         Intent open = new Intent(c, MainActivity.class).putExtra(MainActivity.EXTRA_ROUTE, "workout")
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         return PendingIntent.getActivity(c, code, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    private static android.content.SharedPreferences prefs(Context c) {
+        return c.getSharedPreferences("workout-notice", Context.MODE_PRIVATE);
+    }
+
+    private static PendingIntent dismissed(Context c) {
+        Intent i = new Intent(c, WorkoutNotice.class).setAction(ACTION_DISMISSED);
+        return PendingIntent.getBroadcast(c, DISMISS_ID, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+    }
+
+    /**
+     * Devolve true (uma vez) se a notificação do treino foi dispensada pela pessoa desde a última leitura.
+     * O app, ao voltar à frente com treino em andamento, reenvia a notificação.
+     */
+    static boolean consumeDismissed(Context c) {
+        android.content.SharedPreferences p = prefs(c);
+        if (!p.getBoolean("dismissed", false)) return false;
+        p.edit().putBoolean("dismissed", false).apply();
+        return true;
     }
 
     private static PendingIntent restAlarm(Context c) {
@@ -88,14 +112,16 @@ public final class WorkoutNotice extends BroadcastReceiver {
             .setTimeoutAfter(6 * 3_600_000L)
             .setShowWhen(true)
             .setUsesChronometer(true)
-            .setContentIntent(openWorkout(c, ID));
+            .setContentIntent(openWorkout(c, ID))
+            .setDeleteIntent(dismissed(c));
         if (resting) builder.setWhen(restUntil).setChronometerCountDown(true);
         else builder.setWhen(started);
         manager.notify(ID, builder.build());
         manager.cancel(REST_ID);
-        if (resting && alarms != null) {
-            c.getSharedPreferences("workout-notice", Context.MODE_PRIVATE).edit()
-                .putString("title", title).putString("text", text).putLong("started", started).apply();
+        android.content.SharedPreferences.Editor saved = prefs(c).edit().putBoolean("dismissed", false);
+        if (resting) saved.putString("title", title).putString("text", text).putLong("started", started);
+        saved.apply();
+        if (resting && alarms != null && !ExactAlarms.set(c, alarms, restUntil, restAlarm(c))) {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, restUntil, restAlarm(c));
         }
         return true;
@@ -109,16 +135,29 @@ public final class WorkoutNotice extends BroadcastReceiver {
     }
 
     @Override
-    public void onReceive(Context c, Intent intent) {
-        if (!ACTION_REST_END.equals(intent.getAction()) || !Reminders.allowed(c)) return;
+    public void onReceive(Context context, Intent intent) {
+        String action = intent == null ? null : intent.getAction();
+        if (!ACTION_REST_END.equals(action) && !ACTION_DISMISSED.equals(action)) return;
+        Context c = context.getApplicationContext();
+        PendingResult pending = goAsync();
+        Background.receive(pending, () -> {
+            if (ACTION_DISMISSED.equals(action)) prefs(c).edit().putBoolean("dismissed", true).apply();
+            else restEnded(c);
+        });
+    }
+
+    private static void restEnded(Context c) {
+        if (!Reminders.allowed(c)) return;
         NotificationManager manager = c.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        // A notificação fixa volta a mostrar o tempo do treino.
-        android.content.SharedPreferences p = c.getSharedPreferences("workout-notice", Context.MODE_PRIVATE);
-        try {
-            update(c, new JSONObject().put("title", p.getString("title", "")).put("text", p.getString("text", ""))
-                .put("started", p.getLong("started", System.currentTimeMillis())).put("restUntil", 0).toString());
-        } catch (JSONException ignored) { }
+        android.content.SharedPreferences p = prefs(c);
+        // A notificação fixa volta a mostrar o tempo do treino (se a pessoa não a dispensou).
+        if (!p.getBoolean("dismissed", false)) {
+            try {
+                update(c, new JSONObject().put("title", p.getString("title", "")).put("text", p.getString("text", ""))
+                    .put("started", p.getLong("started", System.currentTimeMillis())).put("restUntil", 0).toString());
+            } catch (JSONException ignored) { }
+        }
         if (appInFront) return;
         ensureChannels(manager);
         manager.notify(REST_ID, new Notification.Builder(c, CHANNEL_REST)

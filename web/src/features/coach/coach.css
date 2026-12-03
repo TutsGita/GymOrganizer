@@ -1,21 +1,9 @@
 /* Treinador, recuperação, periodização e substituição. Só tokens de ui/tokens.css.
    Lima (--accent) = ação; verde-água (--health) = saúde e recuperação; âmbar (--warmup) = atenção. */
 
-.co-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
-
-/* Cabeçalho de seção com título de verdade (h2) no estilo de rótulo e link de 44 px sem empurrar o layout. */
-.co-head { align-items:center; }
-.co-head h2.label { font-size:var(--fs-label); line-height:1.4; }
-.co-head .ghost { margin-block:-10px; font-size:var(--fs-small); }
-
-/* Dicas */
-.co-tips { background:var(--surface); border-radius:var(--r-md); overflow:hidden; }
+/* Dicas: .co-tips vem junto com .group; o ícone de gravidade é um .tile (accent, health, warn). */
 .co-tip { display:grid; grid-template-columns:40px minmax(0, 1fr); gap:var(--s3); padding:var(--s3) var(--s4) var(--s1); }
 .co-tip + .co-tip { border-top:1px solid var(--border); }
-.co-sev { width:40px; height:40px; border-radius:var(--r-sm); display:grid; place-items:center; background:var(--surface-2); color:var(--text-muted); }
-.co-sev.warn { background:color-mix(in srgb, var(--warmup) 16%, var(--surface)); color:var(--warmup); }
-.co-sev.accent { background:var(--accent-soft); color:var(--accent); }
-.co-sev.health { background:var(--health-soft); color:var(--health); }
 .co-tip h3 { font-size:var(--fs-body); font-weight:600; line-height:1.35; padding-top:2px; }
 .co-tip p { margin-top:2px; color:var(--text-muted); font-size:var(--fs-small); line-height:1.45; max-width:62ch; }
 .co-tip.clamp p { display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
@@ -27,7 +15,7 @@
 .co-acts button:hover { text-decoration:underline; text-underline-offset:3px; }
 
 /* Linha de aviso dentro de um cartão (estado vazio compacto, dispensadas, ficha excluída) */
-.co-note { display:flex; align-items:center; gap:var(--s3); padding:var(--s3) var(--s4); background:var(--surface); border-radius:var(--r-md); width:100%; text-align:left; min-height:56px; }
+.co-note { display:flex; align-items:center; gap:var(--s3); padding:var(--s3) var(--s4); background:var(--surface); border:1px solid var(--card-line); border-radius:var(--r-md); width:100%; text-align:left; min-height:56px; }
 button.co-note:hover { background:var(--surface-2); }
 .co-note .grow { display:flex; flex-direction:column; gap:2px; }
 .co-note .end { flex:none; }
@@ -44,18 +32,15 @@ button.co-note:hover { background:var(--surface-2); }
 .co-how dt { font-weight:600; }
 .co-how dd { margin:2px 0 0; color:var(--text-muted); font-size:var(--fs-small); line-height:1.5; max-width:66ch; }
 
-/* Barras de recuperação: o comprimento é a recuperação, a cor é o estado. */
-.co-bar { display:block; height:6px; border-radius:3px; background:var(--surface-3); overflow:hidden; }
-.co-bar i { display:block; height:100%; border-radius:3px; background:var(--health); }
-.co-bar[data-state="recuperando"] i { background:color-mix(in srgb, var(--warmup) 55%, var(--surface-3)); }
-.co-bar[data-state="fadigada"] i { background:var(--warmup); }
+/* Barras de recuperação (.meter.health): o comprimento é a recuperação, a cor é o estado. */
+.meter[data-state="recuperando"] i { background:color-mix(in srgb, var(--warmup) 55%, var(--surface-3)); }
+.meter[data-state="fadigada"] i { background:var(--warmup); }
 .co-state { font-weight:500; }
 .co-state.fresca { color:var(--health); }
 .co-state.fadigada { color:var(--warmup); }
 
 /* Faixa da Início */
-.co-rec { display:flex; flex-direction:column; justify-content:center; gap:var(--s2); background:var(--surface); border-radius:var(--r-md); padding:var(--s3) var(--s4); min-height:56px; }
-.co-head .ghost.health { color:var(--health); }
+.co-rec { display:flex; flex-direction:column; justify-content:center; gap:var(--s2); background:var(--surface); border:1px solid var(--card-line); border-radius:var(--r-md); padding:var(--s3) var(--s4); min-height:56px; }
 .co-rec-line { display:grid; grid-template-columns:minmax(0, 1fr) minmax(48px, 88px) 11ch; align-items:center; gap:var(--s3); min-height:24px; }
 .co-rec-line .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .co-rec-line .when { font-size:var(--fs-small); color:var(--text-muted); text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
@@ -65,12 +50,12 @@ button.co-note:hover { background:var(--surface-2); }
 /* Página de recuperação */
 .co-map { --heat-1:color-mix(in srgb, var(--health) 50%, var(--surface-3)); --heat-2:color-mix(in srgb, var(--warmup) 55%, var(--surface-3)); --heat-3:var(--warmup); }
 .co-legend { display:flex; flex-wrap:wrap; gap:var(--s2) var(--s4); }
-.co-legend span { display:inline-flex; align-items:center; gap:6px; }
-.co-legend i { width:12px; height:12px; border-radius:3px; display:inline-block; }
-.co-mus { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; gap:6px var(--s3); padding:var(--s3) var(--s4); }
+.co-legend span { display:inline-flex; align-items:center; gap:var(--s2); }
+.co-legend i { width:12px; height:12px; border-radius:var(--r-sm); display:inline-block; }
+.co-mus { display:grid; grid-template-columns:minmax(0, 1fr) auto; align-items:baseline; gap:var(--s2) var(--s3); padding:var(--s3) var(--s4); }
 .co-mus + .co-mus { border-top:1px solid var(--border); }
 .co-mus .pct { font-variant-numeric:tabular-nums; font-weight:600; }
-.co-mus .co-bar, .co-mus .st { grid-column:1 / -1; }
+.co-mus .meter, .co-mus .st { grid-column:1 / -1; }
 .co-mus .st { font-size:var(--fs-small); color:var(--text-muted); }
 
 /* Mesociclo: semanas em blocos da grade da marca (canto de 22%, fresta proporcional). */
@@ -80,8 +65,8 @@ button.co-note:hover { background:var(--surface-2); }
 .co-weeks li.deload { border-color:var(--health); }
 .co-weeks li[aria-current="step"] { background:var(--accent); color:var(--on-accent); }
 .co-week-key { display:flex; flex-wrap:wrap; gap:var(--s1) var(--s4); }
-.co-week-key span { display:inline-flex; align-items:center; gap:6px; }
-.co-week-key i { width:12px; height:12px; border-radius:3px; display:inline-block; background:var(--surface-2); border:1.5px solid transparent; }
+.co-week-key span { display:inline-flex; align-items:center; gap:var(--s2); }
+.co-week-key i { width:12px; height:12px; border-radius:var(--r-sm); display:inline-block; background:var(--surface-2); border:1.5px solid transparent; }
 .co-week-key i.now { background:var(--accent); }
 .co-week-key i.past { background:var(--accent-soft); }
 .co-week-key i.deload { border-color:var(--health); }
@@ -90,13 +75,8 @@ button.co-note:hover { background:var(--surface-2); }
 .co-meso-line strong { color:var(--text); font-weight:600; }
 .co-meso-line .ic { width:16px; height:16px; }
 
-/* Chips com área de toque de 44 px (o desenho continua o de 32 px do kit). */
-.co-chips { padding-block:6px; }
-.co-chips .chip { position:relative; }
-.co-chips .chip::before { content:""; position:absolute; inset:-6px 0; }
+/* Chips numéricos (semanas, dias). Alvo de 44 px, aria-checked e .scroll já vêm de .chip/.chips em ui/app.css. */
 .co-chips .chip.num { min-width:52px; justify-content:center; font-size:var(--fs-body); }
-.co-chips .chip[aria-checked="true"] { background:var(--accent-soft); color:var(--accent); }
-.co-chips.scroll { flex-wrap:nowrap; overflow-x:auto; margin-inline:-16px; padding-inline:16px; scrollbar-width:none; }
 
 /* Assistente de periodização */
 .co-opts { display:flex; flex-direction:column; gap:var(--s2); }
@@ -107,8 +87,7 @@ button.co-note:hover { background:var(--surface-2); }
 .co-opt .d { display:block; color:var(--text-muted); font-size:var(--fs-small); line-height:1.45; }
 .co-radio { width:20px; height:20px; margin-top:1px; border-radius:50%; border:2px solid var(--border-strong); }
 .co-opt[aria-checked="true"] .co-radio { border-color:var(--accent); background:var(--accent); box-shadow:inset 0 0 0 3px var(--accent-soft); }
-.co-switch-row { display:flex; align-items:center; gap:var(--s3); width:100%; text-align:left; min-height:56px; padding:var(--s2) 0; }
-.co-switch-row .grow { display:flex; flex-direction:column; gap:2px; }
+.co-switch-row { min-height:56px; padding:var(--s2) 0; } /* base em .switch-row */
 .co-phases { display:flex; flex-direction:column; gap:var(--s1); }
 .co-phases li { display:flex; justify-content:space-between; gap:var(--s3); }
 .co-phases ul { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--s1); }
@@ -118,3 +97,21 @@ button.co-note:hover { background:var(--surface-2); }
 .co-target b { color:var(--accent); font-weight:600; }
 button.co-meso-line { width:100%; text-align:left; }
 button.co-meso-line .chev { margin-left:auto; }
+
+/* 0.7 (A2): aviso de fadiga no próximo treino, séries semanais por músculo e metas */
+.co-fatigue { display:flex; align-items:flex-start; gap:var(--s2); width:100%; text-align:left; min-height:44px; padding:var(--s2) var(--s3); border-radius:var(--r-sm); background:var(--warn-soft); color:var(--text); font-size:var(--fs-small); line-height:1.45; }
+.co-fatigue > .ic:first-child { color:var(--warmup); flex:none; margin-top:1px; }
+.co-fatigue .grow { flex:1; }
+.co-fatigue .chev { flex:none; color:var(--text-muted); align-self:center; }
+
+.co-vol { display:flex; flex-direction:column; gap:var(--s2); background:var(--surface); border:1px solid var(--card-line); border-radius:var(--r-md); padding:var(--s3) var(--s4); }
+.co-vol-line { display:grid; grid-template-columns:minmax(0, 9ch) minmax(0, 1fr) 9ch; align-items:center; gap:var(--s3); min-height:28px; font-size:var(--fs-small); }
+.co-vol-line .nm { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.co-vol-line .v { text-align:right; font-variant-numeric:tabular-nums; }
+.co-vol-line .v.baixo, .co-vol-line .v.alto { color:var(--warmup); font-weight:500; }
+.co-vol-track { position:relative; display:block; height:6px; border-radius:var(--r-full); background:var(--surface-3); }
+.co-vol-track .band { position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--accent) 22%, transparent); border-radius:var(--r-full); }
+.co-vol-track .val { position:absolute; top:-3px; width:3px; height:12px; margin-left:-1.5px; border-radius:var(--r-full); background:var(--accent); }
+.co-vol-track .val.baixo, .co-vol-track .val.alto { background:var(--warmup); }
+.co-vol-key { display:flex; gap:var(--s4); }
+.co-vol-key i { display:inline-block; width:14px; height:6px; border-radius:var(--r-full); margin-right:var(--s2); vertical-align:middle; background:color-mix(in srgb, var(--accent) 22%, transparent); }

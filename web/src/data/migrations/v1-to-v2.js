@@ -9,7 +9,7 @@
 // - Fichas são por perfil (decisão do Arthur, 28/11/2026). Toda ficha e rotina existente vai para o
 //   perfil ativo. Se outro perfil já treinou com uma ficha (mesmo nome no histórico), ele recebe uma
 //   cópia própria, para não perder acesso a ela.
-// - Stores que o app legado não conhece (lembretes, doses, sono, mesociclos; ver MIRRORED_STORES) vão no
+// - Stores que o app legado não conhece (lembretes, doses, sono, mesociclos, metas, fotos; ver MIRRORED_STORES) vão no
 //   blob dentro de `v2.collections` = { <store>: [registros] }. O app legado preserva `v2` como está, então
 //   elas sobrevivem ao espelho, ao backup automático do Android (que só copia o Local Storage) e à releitura.
 
@@ -18,7 +18,8 @@ import { MIRRORED_STORES } from "../schema.js";
 export const LEGACY_DEFAULT_PROFILE = "personal";
 export const COLLECTIONS_KEY = "collections";
 
-const PROFILE_SPLIT_KEYS = ["weights", "impedance", "wellness", "outdoorActivities"];
+// "circumferences" (C2, 0.7): medidas por data { "AAAA-MM-DD": { waist, ... } }, vão para measurements[].circumferences.
+const PROFILE_SPLIT_KEYS = ["weights", "impedance", "wellness", "outdoorActivities", "circumferences"];
 const KNOWN_TOP_KEYS = new Set([
   "plans", "history", "active", "rest", "programs", "custom", "scaleProfiles", "scaleProfileId", "profile", "v2"
 ]);
@@ -103,11 +104,13 @@ export function migrateV1toV2(input) {
 
     const weights = isObject(person.weights) ? person.weights : {};
     const impedance = isObject(person.impedance) ? person.impedance : {};
-    const days = new Set([...Object.keys(weights), ...Object.keys(impedance)]);
+    const circumferences = isObject(person.circumferences) ? person.circumferences : {};
+    const days = new Set([...Object.keys(weights), ...Object.keys(impedance), ...Object.keys(circumferences)]);
     for (const date of [...days].sort()) {
       const record = { id: `${id}:${date}`, profileId: id, date };
       if (Object.hasOwn(weights, date)) record.weight = weights[date];
       if (Object.hasOwn(impedance, date)) record.impedance = impedance[date];
+      if (Object.hasOwn(circumferences, date)) record.circumferences = circumferences[date];
       measurements.push(record);
     }
     // Valores fora do formato esperado (ou mapas vazios) ficam no perfil como estavam.
@@ -115,6 +118,9 @@ export function migrateV1toV2(input) {
       profiles.at(-1).legacyImpedance = person.impedance;
     }
     if (person.weights !== undefined && !isObject(person.weights)) profiles.at(-1).legacyWeights = person.weights;
+    if (person.circumferences !== undefined && (!isObject(person.circumferences) || !Object.keys(person.circumferences).length)) {
+      profiles.at(-1).legacyCircumferences = person.circumferences;
+    }
 
     if (person.wellness !== undefined) wellness.push({ profileId: id, data: person.wellness });
 
@@ -218,18 +224,23 @@ export function toLegacyV1(stores, { mirror = false } = {}) {
 
   blob.scaleProfiles = {};
   for (const profile of [...(stores.profiles || [])].sort(byOrder)) {
-    const person = strip(profile, ["id", "order", "legacyImpedance", "legacyWeights", "legacyOutdoorActivities"]);
+    const person = strip(profile, ["id", "order", "legacyImpedance", "legacyWeights", "legacyOutdoorActivities", "legacyCircumferences"]);
     const own = (stores.measurements || []).filter((m) => m.profileId === profile.id).sort((a, b) => a.date.localeCompare(b.date));
     const weights = {};
     const impedance = {};
+    const circumferences = {};
     let hasImpedance = false;
+    let hasCircumferences = false;
     for (const m of own) {
       if (Object.hasOwn(m, "weight")) weights[m.date] = m.weight;
       if (Object.hasOwn(m, "impedance")) { impedance[m.date] = m.impedance; hasImpedance = true; }
+      if (Object.hasOwn(m, "circumferences")) { circumferences[m.date] = m.circumferences; hasCircumferences = true; }
     }
     person.weights = profile.legacyWeights ?? weights;
     if (profile.legacyImpedance !== undefined) person.impedance = profile.legacyImpedance;
     else if (hasImpedance) person.impedance = impedance;
+    if (profile.legacyCircumferences !== undefined) person.circumferences = profile.legacyCircumferences;
+    else if (hasCircumferences) person.circumferences = circumferences;
     const day = (stores.wellness || []).find((w) => w.profileId === profile.id);
     if (day) person.wellness = day.data;
     const outdoor = (stores.activities || []).filter((a) => a.profileId === profile.id).sort(byOrder);

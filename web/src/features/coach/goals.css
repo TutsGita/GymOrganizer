@@ -1,0 +1,16 @@
+/* Metas (A2). Lista em bloco com divisórias, barra de progresso em lima; atrasada em âmbar com ícone e texto. */
+/* .gl-list vem junto com .group (bloco com divisórias, ui/app.css). */
+.gl-item { display:flex; flex-direction:column; gap:var(--s2); width:100%; text-align:left; padding:var(--s3) var(--s4); min-height:44px; }
+.gl-item + .gl-item { border-top:1px solid var(--border); }
+.gl-item:hover { background:var(--surface-2); }
+.gl-top { display:flex; align-items:baseline; justify-content:space-between; gap:var(--s3); }
+.gl-name { font-weight:600; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.gl-target { font-weight:600; font-variant-numeric:tabular-nums; flex:none; }
+.gl-item.late .meter i { background:var(--warmup); }
+.gl-meta { display:flex; justify-content:space-between; gap:var(--s3); font-variant-numeric:tabular-nums; }
+.gl-meta > span:last-child { display:inline-flex; align-items:center; gap:var(--s1); flex:none; }
+.gl-item.done .gl-meta > span:last-child { color:var(--accent); font-weight:500; }
+.gl-note { color:var(--text-muted); line-height:1.45; display:flex; gap:var(--s2); align-items:flex-start; }
+.gl-note.warn { color:var(--text); }
+.gl-note.warn .ic { color:var(--warmup); flex:none; margin-top:2px; }
+.gl-sub { margin-top:var(--s3); }

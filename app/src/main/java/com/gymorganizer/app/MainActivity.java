@@ -56,6 +56,12 @@ public final class MainActivity extends Activity {
     private byte[] backupData;
     private byte[] cardImage;
     private JSONObject pdfPlan;
+    /** Backup lido do seletor: a página busca por GymBackup.takeLoaded() (sem passar 20 MB por evaluateJavascript). */
+    private final AtomicReference<String> loadedBackup = new AtomicReference<>();
+    private FilesBridge files;
+    private PhotoStore photos;
+    private HealthConnectBridge health; // frente E
+    private boolean fullyDrawn;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -65,6 +71,8 @@ public final class MainActivity extends Activity {
         // Depuração remota do WebView (chrome://inspect) só em build de depuração.
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
         view = new WebView(this);
+        files = new FilesBridge(this, () -> view, () -> trustedPage);
+        if (state == null && files.handleIncoming(getIntent())) setIntent(new Intent(this, MainActivity.class));
         wellness = new WellnessBridge(this, view, () -> trustedPage);
         view.addJavascriptInterface(wellness, "GymWellness");
         view.addJavascriptInterface(new PlanExporter(), "GymPlan");
@@ -73,6 +81,11 @@ public final class MainActivity extends Activity {
         view.addJavascriptInterface(new WidgetsBridge(), "GymWidgets");
         view.addJavascriptInterface(new WorkoutBridge(), "GymWorkout");
         view.addJavascriptInterface(new ShareBridge(), "GymShare");
+        view.addJavascriptInterface(files, "GymFiles");
+        photos = new PhotoStore(this, () -> view, () -> trustedPage); // frente C2: fotos de progresso privadas
+        view.addJavascriptInterface(photos, "GymPhotos");
+        health = new HealthConnectBridge(this, () -> view, () -> trustedPage); // frente E: Health Connect (só leitura)
+        view.addJavascriptInterface(health, "GymHealth");
         view.setBackgroundColor(0xff0f1013);
         view.addJavascriptInterface(new ScreenAppearance(), "GymScreen");
         if (android.os.Build.VERSION.SDK_INT >= 35) {
@@ -89,9 +102,10 @@ public final class MainActivity extends Activity {
         settings.setGeolocationEnabled(false);
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         settings.setBlockNetworkLoads(true);
-        scale = new OkokScan(this, (status, message, mass, impedance) -> view.evaluateJavascript(
-            "window.showScaleStatus(" + JSONObject.quote(status) + "," + JSONObject.quote(message)
-                + "," + mass + "," + impedance + ")", null));
+        scale = new OkokScan(this, (status, message, mass, impedance) -> {
+            if (view != null) view.evaluateJavascript("window.showScaleStatus(" + JSONObject.quote(status) + ","
+                + JSONObject.quote(message) + "," + mass + "," + impedance + ")", null);
+        });
         view.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView webView, String url, Bitmap favicon) {
@@ -108,6 +122,7 @@ public final class MainActivity extends Activity {
             public boolean onRenderProcessGone(WebView failed, RenderProcessGoneDetail detail) {
                 cancelRendererRecovery();
                 scale.stop();
+                wellness.detach(); // respostas pendentes não vão para o WebView destruído
                 safeArea.removeView(failed);
                 failed.destroy();
                 view = null;
@@ -215,12 +230,15 @@ public final class MainActivity extends Activity {
         }
         if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
         if ("workout".equals(route) || "health".equals(route)) pendingRoute.set(route);
+        // Frente E: o Health Connect abre a justificativa de privacidade pelo activity-alias.
+        if (HealthConnectBridge.RATIONALE_ACTION.equals(intent.getAction())) pendingRoute.set("health-connect");
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (files != null && files.handleIncoming(intent)) setIntent(new Intent(this, MainActivity.class));
         takeRoute(intent);
         if (pendingRoute.get() != null && view != null) {
             view.evaluateJavascript("window.dispatchEvent(new Event('gymroute'))", null);
@@ -283,6 +301,30 @@ public final class MainActivity extends Activity {
             });
         }
 
+        /** Avisos pontuais: true se o app pode marcar alarme exato (sempre true antes do Android 12). */
+        @JavascriptInterface
+        public boolean canExact() {
+            return trustedPage && ExactAlarms.allowed(getApplicationContext());
+        }
+
+        /** Abre a tela do Android "Alarmes e lembretes" deste app. Ao voltar, onResume reagenda. */
+        @JavascriptInterface
+        public void requestExact() {
+            if (!trustedPage || android.os.Build.VERSION.SDK_INT < 31) return;
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                try {
+                    startActivity(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                        Uri.fromParts("package", getPackageName(), null)));
+                } catch (android.content.ActivityNotFoundException missing) {
+                    try {
+                        startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", getPackageName(), null)));
+                    } catch (android.content.ActivityNotFoundException ignored) { }
+                }
+            });
+        }
+
         @JavascriptInterface
         public String pullEvents() {
             if (!trustedPage) return "[]";
@@ -311,19 +353,30 @@ public final class MainActivity extends Activity {
             String name = filename == null ? "" : filename.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
             if (name.length() > 100) name = name.substring(0, 100);
             String title = name.isEmpty() ? "Gym Organizer.png" : (name.toLowerCase().endsWith(".png") ? name : name + ".png");
-            runOnUiThread(() -> {
-                if (isFinishing() || isDestroyed()) return;
-                if (cardImage != null) { showCardMessage("Salve a imagem anterior primeiro."); return; }
-                try {
-                    cardImage = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
-                    startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE).setType("image/png")
-                        .putExtra(Intent.EXTRA_TITLE, title), EXPORT_CARD);
-                } catch (IllegalArgumentException | android.content.ActivityNotFoundException error) {
-                    cardImage = null;
-                    showCardMessage("Não foi possível preparar a imagem.");
-                }
-            });
+            // Decodifica aqui (thread da ponte), não na main thread.
+            byte[] pixels;
+            try {
+                pixels = android.util.Base64.decode(base64, android.util.Base64.DEFAULT);
+            } catch (IllegalArgumentException invalid) {
+                runOnUiThread(() -> showCardMessage("Não foi possível preparar a imagem."));
+                return;
+            }
+            runOnUiThread(() -> askWhereToSavePng(pixels, title));
+        }
+    }
+
+    /** Abre "salvar como" para um PNG já decodificado (main thread). */
+    private void askWhereToSavePng(byte[] pixels, String title) {
+        if (isFinishing() || isDestroyed()) return;
+        if (cardImage != null) { showCardMessage("Salve a imagem anterior primeiro."); return; }
+        cardImage = pixels;
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                .addCategory(Intent.CATEGORY_OPENABLE).setType("image/png")
+                .putExtra(Intent.EXTRA_TITLE, title), EXPORT_CARD);
+        } catch (android.content.ActivityNotFoundException error) {
+            cardImage = null;
+            showCardMessage("Não foi possível preparar a imagem.");
         }
     }
 
@@ -339,6 +392,12 @@ public final class MainActivity extends Activity {
         public void clear() {
             if (!trustedPage) return;
             WorkoutNotice.clear(getApplicationContext());
+        }
+
+        /** true (uma vez) se a pessoa dispensou a notificação do treino; a página então a recria. */
+        @JavascriptInterface
+        public boolean consumeDismissed() {
+            return trustedPage && WorkoutNotice.consumeDismissed(getApplicationContext());
         }
     }
 
@@ -377,6 +436,17 @@ public final class MainActivity extends Activity {
     }
 
     private final class ScreenAppearance {
+        /** A interface pintou pela primeira vez: marca o fim da abertura (reportFullyDrawn) uma vez só. */
+        @android.webkit.JavascriptInterface
+        public void ready() {
+            if (!trustedPage) return;
+            mainHandler.post(() -> {
+                if (fullyDrawn || isFinishing() || isDestroyed()) return;
+                fullyDrawn = true;
+                reportFullyDrawn();
+            });
+        }
+
         @android.webkit.JavascriptInterface
         public void apply(String top, String bottom) {
             if (!trustedPage || top == null || bottom == null || !top.matches("#[0-9a-fA-F]{6}") ||
@@ -458,6 +528,7 @@ public final class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(code, permissions, results);
         if (code == OkokScan.PERMISSION) scale.afterPermission();
+        if (code == HealthConnectBridge.PERMISSION && health != null) health.afterPermission(); // frente E
         if (code == WaterReminder.PERMISSION) {
             wellness.afterReminderPermission();
             rescheduleReminders();
@@ -480,28 +551,29 @@ public final class MainActivity extends Activity {
 
     private void exportBodyCard() {
         if (cardImage != null) return;
-        view.evaluateJavascript("window.bodyCardPng()", result -> {
+        // O resultado chega na main thread; o parse e a decodificação (até 2 MB) vão para outra thread.
+        view.evaluateJavascript("window.bodyCardPng()", result -> Background.file(() -> {
+            byte[] pixels;
             try {
+                if (result == null || result.length() > 2_000_100) throw new IllegalArgumentException("Imagem inválida");
                 Object encoded = new JSONTokener(result).nextValue();
                 if (!(encoded instanceof String) || ((String) encoded).length() > 2_000_000) {
                     throw new IllegalArgumentException("Imagem inválida");
                 }
-                cardImage = android.util.Base64.decode((String) encoded, android.util.Base64.DEFAULT);
-                Intent destination = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                    .addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType("image/png")
-                    .putExtra(Intent.EXTRA_TITLE, "Gym Organizer - Pesagem.png");
-                startActivityForResult(destination, EXPORT_CARD);
+                pixels = android.util.Base64.decode((String) encoded, android.util.Base64.DEFAULT);
             } catch (Exception error) {
-                cardImage = null;
-                showCardMessage("Não foi possível preparar o cartão.");
+                runOnUiThread(() -> showCardMessage("Não foi possível preparar o cartão."));
+                return;
             }
-        });
+            runOnUiThread(() -> askWhereToSavePng(pixels, "Gym Organizer - Pesagem.png"));
+        }));
     }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (files != null && files.onResult(request, result, data)) return;
+        if (photos != null && photos.onResult(request, result, data)) return;
         if (request == EXPORT_PLAN) {
             JSONObject plan = pdfPlan;
             pdfPlan = null;
@@ -530,18 +602,26 @@ public final class MainActivity extends Activity {
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         if (pixels == null) { showCardMessage("Gere o cartão novamente."); return; }
         Uri destination = data.getData();
-        try (java.io.OutputStream stream = getContentResolver().openOutputStream(destination)) {
-            if (stream == null) throw new java.io.IOException("Destino indisponível");
-            stream.write(pixels);
-        } catch (java.io.IOException | SecurityException error) {
-            showCardMessage("Não foi possível salvar a imagem.");
-            return;
-        }
-        Intent share = new Intent(Intent.ACTION_SEND).setType("image/png")
-            .putExtra(Intent.EXTRA_STREAM, destination)
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        share.setClipData(android.content.ClipData.newUri(getContentResolver(), "Imagem do Gym Organizer", destination));
-        startActivity(Intent.createChooser(share, "Compartilhar imagem"));
+        // Grava fora da main thread; o compartilhar abre depois, de volta na main thread.
+        Background.file(() -> {
+            try (java.io.OutputStream stream = getContentResolver().openOutputStream(destination, "wt")) {
+                if (stream == null) throw new java.io.IOException("Destino indisponível");
+                stream.write(pixels);
+            } catch (java.io.IOException | SecurityException error) {
+                runOnUiThread(() -> showCardMessage("Não foi possível salvar a imagem."));
+                return;
+            }
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                Intent share = new Intent(Intent.ACTION_SEND).setType("image/png")
+                    .putExtra(Intent.EXTRA_STREAM, destination)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                share.setClipData(android.content.ClipData.newUri(getContentResolver(), "Imagem do Gym Organizer", destination));
+                try {
+                    startActivity(Intent.createChooser(share, "Compartilhar imagem"));
+                } catch (android.content.ActivityNotFoundException ignored) { }
+            });
+        });
     }
 
     private final class PlanExporter {
@@ -605,6 +685,14 @@ public final class MainActivity extends Activity {
             });
         }
 
+        /** Texto lido pelo último pickJson (consome). "" se não houver. Roda na thread da ponte. */
+        @android.webkit.JavascriptInterface
+        public String takeLoaded() {
+            if (!trustedPage) return "";
+            String text = loadedBackup.getAndSet(null);
+            return text == null ? "" : text;
+        }
+
         @android.webkit.JavascriptInterface
         public void pickJson() {
             if (!trustedPage) return;
@@ -655,12 +743,16 @@ public final class MainActivity extends Activity {
                 error = "grande".equals(failure.getMessage())
                     ? "O arquivo é grande demais para ser um backup." : "Não foi possível ler o arquivo.";
             }
-            String payload = text == null ? "null" : JSONObject.quote(text);
+            loadedBackup.set(text);
             String reason = error == null ? "null" : JSONObject.quote(error);
+            // Só um aviso curto vai pela evaluateJavascript; o texto (até 20 MB) a página busca por
+            // GymBackup.takeLoaded() na thread da ponte. gymBackupReady é a interface nova; gymBackupLoaded,
+            // a anterior (app legado), recebe o texto do mesmo jeito.
+            String script = "(function(e){if(window.gymBackupReady){window.gymBackupReady(e);}"
+                + "else if(window.gymBackupLoaded){var t=e?'':window.GymBackup.takeLoaded();"
+                + "window.gymBackupLoaded(t||null,e||(t?null:'Não foi possível ler o arquivo.'));}})(" + reason + ")";
             runOnUiThread(() -> {
-                if (view != null && !isFinishing() && !isDestroyed()) {
-                    view.evaluateJavascript("window.gymBackupLoaded(" + payload + "," + reason + ")", null);
-                }
+                if (view != null && !isFinishing() && !isDestroyed()) view.evaluateJavascript(script, null);
             });
         }, "gym-backup-load").start();
     }
@@ -682,10 +774,26 @@ public final class MainActivity extends Activity {
         handleBack();
     }
 
+    /** Na raiz da Início o app vai para o fundo (como o Início do Android), sem fechar nem perder o estado. */
     private void handleBack() {
         if (view == null) { finish(); return; }
         view.evaluateJavascript("window.gymBack ? window.gymBack() : false", result -> {
-            if ("false".equals(result)) finish();
+            if ("false".equals(result) && !moveTaskToBack(true)) finish();
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        cancelRendererRecovery();
+        mainHandler.removeCallbacksAndMessages(null);
+        if (scale != null) scale.stop();
+        if (wellness != null) wellness.detach();
+        loadedBackup.set(null);
+        if (view != null) {
+            if (safeArea != null) safeArea.removeView(view);
+            view.destroy();
+            view = null;
+        }
+        super.onDestroy();
     }
 }

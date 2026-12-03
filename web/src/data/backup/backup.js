@@ -3,14 +3,15 @@ import { migrateV1toV2 } from "../migrations/v1-to-v2.js";
 import { countStores, verifyMigration, writeStores } from "../legacy.js";
 
 export const BACKUP_TYPE = "gym-organizer-backup";
-// format 3 = esquema v3 (lembretes, doses, sono, mesociclos). Subir o `format` é o que faz as versões
-// anteriores recusarem o arquivo com "versão mais nova": a 0.5 aceita até 2 e a 0.4.x só aceita 1.
-export const BACKUP_FORMAT = 3;
+// format 4 = esquema v4 (metas e fotos de progresso); format 3 = esquema v3 (lembretes, doses, sono,
+// mesociclos). Subir o `format` é o que faz as versões anteriores recusarem o arquivo com "versão mais nova":
+// a 0.6 aceita até 3, a 0.5 até 2 e a 0.4.x só 1. Esta versão importa 1 a 4.
+export const BACKUP_FORMAT = 4;
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const newerMessage = "O backup foi criado por uma versão mais nova do app. Atualize o Gym Organizer.";
 
-export async function exportBackup(db, { appVersion = "0.6.0-dev", now = Date.now() } = {}) {
+export async function exportBackup(db, { appVersion = "0.7.0-dev", now = Date.now() } = {}) {
   const data = {};
   for (const name of DATA_STORES) data[name] = await db.getAll(name);
   return { type: BACKUP_TYPE, format: BACKUP_FORMAT, schemaVersion: SCHEMA_VERSION, appVersion, exportedAt: new Date(now).toISOString(), data };
@@ -26,12 +27,14 @@ function validateV1Blob(data) {
   return null;
 }
 
-// Campos de texto que as telas usam sem conferir, por store nova (v3). Sem eles a lista quebraria ao ordenar.
+// Campos de texto que as telas usam sem conferir, por store nova (v3 e v4). Sem eles a lista quebraria ao ordenar.
 const REQUIRED_TEXT = {
   reminders: ["profileId", "name"],
   reminderLog: ["profileId", "reminderId", "date", "time"],
   sleep: ["profileId", "date"],
-  mesocycles: ["profileId"]
+  mesocycles: ["profileId"],
+  goals: ["profileId", "kind", "deadline"],
+  photos: ["profileId", "date"]
 };
 
 // Cada registro precisa ter a chave da store (sem isso o IndexedDB recusaria a gravação inteira) e, nas
@@ -50,7 +53,8 @@ function validateRecords(name, list) {
 }
 
 // Aceita os formatos que existem hoje:
-// 1. backup v3 deste app ({ type, format: 3, schemaVersion: 3, data: { <store>: [...] } });
+// 1. backup v4 deste app ({ type, format: 4, schemaVersion: 4, data: { <store>: [...] } }) e v3 da 0.6 (sem
+//    metas e fotos, que ficam vazias);
 // 2. backup v2 do app 0.5 ({ type, format: 2, data }): mesmas stores, sem as do v3 (ficam vazias);
 // 3. backup v1 do app 0.4.2 ({ type, format: 1, data: <blob> }, PR #1);
 // 4. o blob v1 cru (conteúdo do localStorage).
@@ -98,7 +102,18 @@ export const backupCounts = countStores;
 export async function importBackup(db, stores, { now = Date.now() } = {}) {
   const before = await exportBackup(db, { now });
   await db.add("snapshots", { reason: "antes de importar backup", at: now, backup: before });
+  await pruneSnapshots(db);
   const migration = (await db.get("settings", "migration")) || { key: "migration", value: { from: 1, to: 2, at: now, viaImport: true } };
   const settings = (stores.settings || []).filter((item) => item.key !== "migration");
   await writeStores(db, { ...stores, settings }, { replace: true, extraSettings: [migration] });
+}
+
+// Mantém só as 5 cópias mais recentes feitas antes de importações (backup e CSV). As outras (antes de
+// atualizar o banco, da migração do legado, de reler a interface anterior) ficam sempre.
+const PRUNABLE = ["antes de importar backup", "antes de importar CSV"];
+export async function pruneSnapshots(db, keep = 5) {
+  const all = await db.getAll("snapshots");
+  const manual = all.filter((s) => PRUNABLE.includes(s.reason))
+    .sort((a, b) => (b.at || 0) - (a.at || 0));
+  for (const old of manual.slice(keep)) await db.delete("snapshots", old.id);
 }

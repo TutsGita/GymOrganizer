@@ -51,7 +51,6 @@ function profile() {
     <section class="glass stack">
       ${button("missions", "Missões", "list")}
       ${button("achievements", "Conquistas", "medal")}
-      ${button("themes", "Temas", "palette")}
     </section>
     <p class="muted">Os dados de cada pessoa ficam neste aparelho.</p>
     <form id="profile-height" class="glass stack">

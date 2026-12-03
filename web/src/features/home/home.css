@@ -1,0 +1,20 @@
+/* Início enxuta (frente B, 0.7): semana dentro do cartão do próximo treino, linha de recuperação, modelos. */
+.next .hm-week { display:flex; flex-direction:column; gap:var(--s2); padding-bottom:var(--s4); border-bottom:1px solid var(--border); }
+.hm-week-head { display:flex; align-items:baseline; justify-content:space-between; gap:var(--s3); }
+.next .week .d.today { background:var(--surface-2); box-shadow:none; }
+.next .hm-body { display:flex; flex-direction:column; gap:var(--s2); }
+.next .hm-body h2 { font-size:var(--fs-heading); }
+
+.hm-rec { display:flex; align-items:center; gap:var(--s3); min-height:44px; padding:0 var(--s3); margin-inline:calc(-1 * var(--s1)); border-radius:var(--r-md); background:var(--health-soft); color:var(--text); text-align:left; }
+.hm-rec > .ic:first-child { color:var(--health); flex:none; }
+.hm-rec .grow { flex:1; min-width:0; }
+.hm-rec .chev { color:var(--text-muted); }
+.hm-rec:hover { filter:brightness(1.04); }
+
+.next .tpl { display:flex; flex-direction:column; gap:var(--s2); }
+.next .tpl h3.label { margin:0; }
+.next .tpl .chips { flex-wrap:wrap; }
+
+.hm-water .body { display:flex; flex-direction:column; gap:var(--s1); }
+
+.welcome { gap:var(--s4); }

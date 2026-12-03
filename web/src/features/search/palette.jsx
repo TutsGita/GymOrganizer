@@ -5,7 +5,7 @@ import { addWater, startEmpty } from "../../app/actions.js";
 import { Icon } from "../../ui/icons.jsx";
 import { Thumb, Tile } from "../../ui/kit.jsx";
 import { catalogVersion, exerciseName, muscleLabel, searchCatalog } from "../../catalog/catalog.js";
-import { matches } from "../../core/text.js";
+import { matches, normalize } from "../../core/text.js";
 import { DAY_MS, localDate, longDate, relativeDay } from "../../core/dates.js";
 import { sessionTime, sortDesc } from "../../domain/stats.js";
 import { nextWorkout, startNext } from "../home/next.js";
@@ -13,6 +13,7 @@ import { WeightSheet } from "../profile/WeightSheet.jsx";
 import { startExport } from "../profile/screen.jsx";
 import { healthView } from "../health/screen.jsx";
 import { summarizeSchedule } from "../../domain/reminders.js";
+import "./search.css";
 
 const openHealth = (view = "today") => { healthView.value = view; openIn("health", "health"); };
 
@@ -40,6 +41,8 @@ function items(query) {
     { title: "Registrar sono", meta: "Horários e qualidade da noite", icon: "moon", tone: "health", keys: "dormir noite sono", run: () => openIn("health", "sleep-edit", {}) },
     { title: "Abrir Saúde", meta: "Doses de hoje, lembretes e sono", icon: "heart", tone: "health", keys: "saude remedios suplementos sono", run: () => openHealth() },
     { title: "Nova ficha", icon: "list", run: () => openIn("train", "plan-edit", {}) },
+    { title: "Biblioteca de exercícios", meta: "Todos os exercícios, por músculo", icon: "dumbbell", keys: "catalogo exercicio criar", run: () => openIn("train", "library") },
+    { title: "Ajustes", meta: "Tema, kg ou lb, descanso, meta e backup", icon: "info", keys: "configuracoes tema unidade libras descanso meta", run: () => openIn("profile", "settings") },
     { title: "Exportar backup", icon: "download", run: startExport }
   ].filter(Boolean).filter((a) => !query || matches(`${a.title} ${a.keys || ""}`, query));
   if (actions.length) groups.push(["Ações", actions]);
@@ -54,6 +57,11 @@ function items(query) {
     if (sessions.length) groups.push(["Sessões", sessions]);
     const day = dayFromQuery(query);
     if (day) groups.push(["Dias", [{ title: longDate(new Date(day + "T12:00")), icon: "note", run: () => open("day", { day }) }]]);
+    // Exercício que não está no catálogo: oferece criar com o nome digitado.
+    const name = query.trim();
+    if (name.length >= 3 && !ex.some((e) => normalize(e.title) === normalize(name))) {
+      groups.push(["Criar", [{ title: `Criar exercício “${name}”`, meta: "Exercício seu, com nome e músculos", icon: "plus", run: () => openIn("train", "custom-exercise", { name }) }]]);
+    }
   } else {
     const recent = sortDesc(mySessions.value).slice(0, 3).map((s) => ({ title: s.name, meta: relativeDay(sessionTime(s)), icon: "calendar", run: () => open("session", { id: s.id }) }));
     if (recent.length) groups.push(["Recentes", recent]);
@@ -96,7 +104,16 @@ export function Palette() {
               ); })}
             </div>
           ))}
-          {!flat.length && <p class="small muted" style="padding:16px">Nada encontrado para “{query}”.</p>}
+          {!flat.length && (
+            <div class="pal-empty">
+              <p><strong>Nada encontrado para “{query}”</strong></p>
+              <p class="small muted">Tente o nome em inglês, um músculo (“peito”) ou uma data (“ontem”, “12/03”).</p>
+              <div class="pal-acts">
+                <button type="button" class="btn sm" onClick={() => run({ run: () => openIn("train", "library") })}><Icon name="dumbbell" /> Ver todos os exercícios</button>
+                <button type="button" class="btn sm" onClick={() => setQuery("")}><Icon name="x" /> Limpar busca</button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

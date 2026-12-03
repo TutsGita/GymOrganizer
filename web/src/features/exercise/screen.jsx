@@ -8,21 +8,34 @@ import { Empty, Row, Section, Seg, Tile, TopBar } from "../../ui/kit.jsx";
 import { LineChart } from "../../ui/charts.jsx";
 import { NoteText } from "../../ui/notes.jsx";
 import { catalogVersion, equipmentLabel, exerciseName, getExercise, muscleLabel, photoUrl } from "../../catalog/catalog.js";
-import { bestsOf, exerciseTimeline, e1rm, round1 } from "../../domain/records.js";
+import { E1RM_MAX_REPS, bestsOf, e1rmEstimate, exerciseTimeline, isBodyweightTimeline, round1 } from "../../domain/records.js";
 import { DAY_MS, relativeDay, shortDate } from "../../core/dates.js";
-import { formatKg, num0, num1, num2 } from "../../core/numbers.js";
+import { formatKg, num0, num1 } from "../../core/numbers.js";
 import { Alternatives } from "../coach/Substitutes.jsx";
+import { ExerciseGoals } from "../coach/goals.jsx";
 
 const METRICS = [["best1rm", "1RM estimado"], ["maxWeight", "Carga máxima"], ["volume", "Volume"]];
+// Exercício sem carga (peso 0): o gráfico é de repetições.
+const REP_METRICS = [["maxReps", "Melhor série"], ["totalReps", "Reps no treino"]];
+const isRepMetric = (metric) => metric === "maxReps" || metric === "totalReps";
 const PERIODS = [["90", "3 m"], ["180", "6 m"], ["all", "Tudo"]];
 
+// Valor de recorde com data, ou traço quando ainda não há (1RM só de séries longas, carga de exercício sem carga).
+function Best({ label, best, text }) {
+  return <div><span class="small muted">{label}</span><strong class="num">{best ? text(best.value) : "—"}</strong><span class="small faint">{best ? shortDate(best.time) : "sem registro"}</span></div>;
+}
+
 function Summary({ id, timeline }) {
-  const [metric, setMetric] = useState("best1rm");
+  const bodyweight = isBodyweightTimeline(timeline);
+  const [chosen, setMetric] = useState(null);
+  const metric = chosen || (bodyweight ? "maxReps" : "best1rm");
   const [period, setPeriod] = useState("all");
   const since = period === "all" ? -Infinity : Date.now() - Number(period) * DAY_MS;
-  const rows = timeline.filter((r) => r.time >= since);
+  // 1RM: só sessões com série de até 12 reps; carga: só sessões com carga.
+  const rows = timeline.filter((r) => r.time >= since && (isRepMetric(metric) || r[metric] > 0));
   const points = rows.map((r) => ({ x: r.time, y: round1(r[metric]) }));
   const best = bestsOf(timeline);
+  const repsUnit = isRepMetric(metric);
   const recIndex = points.length ? points.reduce((bi, p, i) => (p.y > points[bi].y ? i : bi), 0) : -1;
   const first = rows[0], last = rows.at(-1);
   const gain = first && last && rows.length > 1 ? last[metric] - first[metric] : null;
@@ -32,18 +45,30 @@ function Summary({ id, timeline }) {
     <>
       {timeline.length ? (
         <>
-          <p class="small muted">{best.maxWeight ? `Recorde ${formatKg(best.maxWeight.value)}` : ""}{gain !== null ? ` · ${gain >= 0 ? "+" : ""}${num1(gain)} ${metric === "volume" ? "kg de volume" : "kg"} em ${weeks} ${weeks === 1 ? "semana" : "semanas"}` : ""}</p>
-          <Seg label="Métrica" value={metric} onChange={setMetric} options={METRICS} />
-          <LineChart points={points} recordIndex={recIndex} fmt={metric === "volume" ? num0 : num1} />
+          <p class="small muted">{bodyweight
+            ? (best.maxReps ? `Recorde ${best.maxReps.value} repetições numa série` : "")
+            : best.maxWeight ? `Recorde ${formatKg(best.maxWeight.value)}` : ""}{gain !== null ? ` · ${gain >= 0 ? "+" : ""}${num1(gain)} ${repsUnit ? "reps" : metric === "volume" ? "kg de volume" : "kg"} em ${weeks} ${weeks === 1 ? "semana" : "semanas"}` : ""}</p>
+          <Seg label="Métrica" value={metric} onChange={setMetric} options={bodyweight ? REP_METRICS : [...METRICS, ["maxReps", "Reps"]]} />
+          <LineChart points={points} recordIndex={recIndex} unit={repsUnit ? "reps" : "kg"} fmt={metric === "volume" || repsUnit ? num0 : num1}
+            empty={metric === "best1rm" && timeline.length > 1 ? `O 1RM estimado usa séries de até ${E1RM_MAX_REPS} repetições. Registre mais sessões assim para ver o gráfico.` : undefined} />
           <Seg label="Período" value={period} onChange={setPeriod} options={PERIODS} />
-          <div class="prgrid">
-            <div><span class="small muted">Maior carga</span><strong class="num">{formatKg(best.maxWeight.value)}</strong><span class="small faint">{shortDate(best.maxWeight.time)}</span></div>
-            <div><span class="small muted">Melhor 1RM</span><strong class="num">{formatKg(round1(best.best1rm.value))}</strong><span class="small faint">{shortDate(best.best1rm.time)}</span></div>
-            <div><span class="small muted">Maior volume</span><strong class="num">{num0(best.volume.value)} kg</strong><span class="small faint">{shortDate(best.volume.time)}</span></div>
-            <div><span class="small muted">Mais repetições</span><strong class="num">{best.maxReps.value}</strong><span class="small faint">{shortDate(best.maxReps.time)}</span></div>
-          </div>
+          {bodyweight ? (
+            <div class="stats two">
+              <Best label="Mais repetições" best={best.maxReps} text={(v) => `${v} reps`} />
+              <Best label="Reps num treino" best={best.totalReps} text={(v) => `${num0(v)} reps`} />
+            </div>
+          ) : (
+            <div class="stats two">
+              <Best label="Maior carga" best={best.maxWeight} text={formatKg} />
+              <Best label="Melhor 1RM" best={best.best1rm} text={(v) => formatKg(round1(v))} />
+              <Best label="Maior volume" best={best.volume} text={(v) => `${num0(v)} kg`} />
+              <Best label="Mais repetições" best={best.maxReps} text={(v) => String(v)} />
+            </div>
+          )}
+          {!bodyweight && !best.best1rm && <p class="small muted">Sem 1RM estimado: todas as séries passaram de {E1RM_MAX_REPS} repetições, e aí a conta fica imprecisa.</p>}
         </>
       ) : <Empty text="Você ainda não registrou este exercício. Os gráficos e recordes aparecem depois do primeiro treino." />}
+      <ExerciseGoals exerciseId={id} bodyweight={bodyweight} />
       <div class="note">
         <div class="section-head"><span class="label">Nota</span><button class="ghost" type="button" onClick={() => openSheet((close) => <NoteSheet id={id} onDone={close} />, "Nota do exercício")}>{note ? "Editar" : "Escrever"}</button></div>
         {note ? <NoteText text={note} /> : <p class="small muted">Ajustes da máquina, pegada, dicas. A nota aparece fixada no treino.</p>}
@@ -62,22 +87,36 @@ function NoteSheet({ id, onDone }) {
   );
 }
 
+// Resumo da sessão no histórico do exercício: 1RM (ou estimativa fraca com "~") ou reps se for sem carga.
+function rowMeta(row) {
+  if (row.bodyweight) return `${row.maxReps} reps na melhor série · ${row.totalReps} no total`;
+  if (row.best1rm > 0) return `1RM ${formatKg(round1(row.best1rm))}`;
+  return row.weak1rm > 0 ? `1RM ~${formatKg(round1(row.weak1rm))}` : `${formatKg(row.maxWeight)} × ${row.maxReps}`;
+}
+
+function setEstimate(s) {
+  if (s.kind === "warmup" || !(Number(s.weight) > 0)) return "";
+  const est = e1rmEstimate(s.weight, s.reps);
+  return est.value > 0 ? `1RM ${est.weak ? "~" : ""}${num1(est.value)}` : "";
+}
+
 function HistoryTab({ timeline }) {
   if (!timeline.length) return <Empty text="Nenhuma sessão com este exercício." />;
-  return [...timeline].reverse().map((row) => (
+  const weak = timeline.some((row) => row.sets.some((s) => Number(s.weight) > 0 && Number(s.reps) > E1RM_MAX_REPS));
+  return [...[...timeline].reverse().map((row) => (
     <button type="button" class="group hist-card" key={row.session.id} onClick={() => open("session", { id: row.session.id })}>
-      <div class="row" style="min-height:44px"><div class="body"><h3>{row.session.name}</h3><div class="small muted">{relativeDay(row.time)} · 1RM {formatKg(round1(row.best1rm))}</div></div><Icon name="right" class="chev" /></div>
+      <div class="row" style="min-height:44px"><div class="body"><h3>{row.session.name}</h3><div class="small muted">{relativeDay(row.time)} · {rowMeta(row)}</div></div><Icon name="right" class="chev" /></div>
       <div class="hsets" style="padding:0 16px 12px">
         {allSets(row.session, row.exerciseId).map((s, i) => (
           <Fragment key={i}>
             <span class={`k ${s.kind === "warmup" ? "A" : s.kind === "drop" ? "D" : s.kind === "failure" ? "F" : ""}`}>{s.kind === "warmup" ? "A" : s.kind === "drop" ? "D" : s.kind === "failure" ? "F" : i + 1}</span>
-            <span>{num2(Number(s.weight) || 0)} kg × {s.reps}</span>
-            <span class="muted small">{s.kind === "warmup" ? "" : `1RM ${num1(e1rm(Number(s.weight), Number(s.reps)))}`}</span>
+            <span>{Number(s.weight) > 0 ? `${formatKg(Number(s.weight))} × ${s.reps}` : `${s.reps} reps`}{s.rpe ? <span class="muted small"> · RPE {num1(s.rpe)}</span> : null}</span>
+            <span class="muted small">{setEstimate(s)}</span>
           </Fragment>
         ))}
       </div>
     </button>
-  ));
+  )), weak && <p class="small muted" key="weak">"~" marca estimativa fraca: séries com mais de {E1RM_MAX_REPS} repetições não entram nos recordes de 1RM.</p>];
 }
 const allSets = (session, id) => (session.records || []).filter((r) => r.id === id).flatMap((r) => r.sets || []);
 

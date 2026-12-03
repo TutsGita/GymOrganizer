@@ -20,7 +20,7 @@ function RestockForm({ reminder, status, close }) {
     toast(ok ? `${reminder.name}: estoque atualizado` : "Não foi possível atualizar o estoque.");
   };
   return (
-    <form class="form sheet-form" noValidate onSubmit={submit}>
+    <form class="form health sheet-form" noValidate onSubmit={submit}>
       <p class="small muted">{stockText(status)}.</p>
       <Field id="restock-added" label={`Quanto chegou (${status.unit})`} error={error}>
         <input class="field-in num" type="text" inputMode="decimal" autoFocus {...fieldProps("restock-added", error)} value={value}

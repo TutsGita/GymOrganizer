@@ -8,14 +8,14 @@
   --accent:#c7f464; --accent-soft:#29301e; --on-accent:#0f1013;
   --health:#5eead4; --health-soft:#1a2f2e; --on-health:#0f1013;
   --done:#c7f464; --done-soft:#c7f4641a; --warmup:#fbbf24; --drop:#60a5fa; --failure:#f87171; --record:#c4b5fd;
-  --warn-soft:#fbbf2424;
+  --warn-soft:#fbbf2424; --on-failure:#0f1013;
   --scrim:#000000a6;
   --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   /* Escala de tipo (base 16 px): meta 12, secundário 14, corpo 16, título de seção 18, título de página 24, número de destaque 32. */
   --fs-display:2rem; --fs-title:1.5rem; --fs-heading:1.125rem; --fs-body:1rem; --fs-input:1.125rem; --fs-small:.875rem; --fs-label:.75rem;
   --lh-tight:1.2; --lh-body:1.5;
   --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:20px; --s6:24px; --s8:32px; --s10:40px; --s12:48px;
-  --r-sm:6px; --r-tile:10px; --r-md:12px; --r-lg:20px;
+  --r-sm:6px; --r-tile:10px; --r-md:12px; --r-lg:20px; --r-full:999px; /* pílula: chips, barras de progresso, interruptor */
   --ease:cubic-bezier(.2,.7,.3,1); --ease-out:cubic-bezier(.16,1,.3,1);
   --col:440px; --tabbar-h:64px;
   /* Mapa muscular: 4 passos de --accent sobre --surface-3. */
@@ -27,5 +27,5 @@
   --text:#15171b; --text-muted:#565a62; --text-faint:#6b7079; --accent:#4a6311; --accent-soft:#edfbcd; --on-accent:#ffffff;
   --health:#0f766e; --health-soft:#dcfaf6; --on-health:#ffffff;
   --done:#4a6311; --done-soft:#4a631114; --warmup:#b45309; --drop:#2563eb; --failure:#b91c1c; --record:#6d28d9;
-  --warn-soft:#b4530914; --scrim:#15171b73;
+  --warn-soft:#b4530914; --on-failure:#ffffff; --scrim:#15171b73;
   --heat-1:#4a631133; --heat-2:#4a631166; --heat-3:#4a6311a6; --heat-4:#4a6311; color-scheme: light; }

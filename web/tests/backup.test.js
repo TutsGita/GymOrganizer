@@ -14,7 +14,7 @@ describe("backup (formato atual)", () => {
     const source = await freshDb();
     await migrateLegacyStorage(source, storageWith(fixture));
     const backup = await exportBackup(source, { now: 0 });
-    expect(backup).toMatchObject({ type: "gym-organizer-backup", format: 3, schemaVersion: 3 });
+    expect(backup).toMatchObject({ type: "gym-organizer-backup", format: 4, schemaVersion: 4 });
 
     const parsed = parseBackup(JSON.stringify(backup));
     expect(parsed.source).toBe("v3");
@@ -40,7 +40,7 @@ describe("backup (formato atual)", () => {
   it("recusa arquivos inválidos com mensagem em português", () => {
     expect(parseBackup("não é json").error).toMatch(/JSON válido/);
     expect(parseBackup("{}").error).toMatch(/não é um backup/);
-    expect(parseBackup(JSON.stringify({ type: "gym-organizer-backup", format: 4, data: {} })).error).toMatch(/versão mais nova/);
+    expect(parseBackup(JSON.stringify({ type: "gym-organizer-backup", format: 5, data: {} })).error).toMatch(/versão mais nova/);
     expect(parseBackup(JSON.stringify({ type: "gym-organizer-backup", format: 2, data: { segredo: [] } })).error).toMatch(/desconhecida/);
     expect(parseBackup(JSON.stringify({ type: "gym-organizer-backup", format: 2, data: { profiles: [] } })).error).toMatch(/nenhum perfil/);
     expect(parseBackup(JSON.stringify({ type: "gym-organizer-backup", format: 1, data: { plans: [] } })).error).toMatch(/incompleto/);

@@ -5,6 +5,7 @@ import { logId, makeLog } from "../../domain/reminders.js";
 import { SLEEP_DEFAULTS, normalizeSleep } from "../../domain/sleep.js";
 import { restock } from "../../domain/stock.js";
 import { reminderBridge } from "../../platform/bridge.js";
+import { dismissHc } from "../health-connect/sync.js";
 
 // Situação das notificações no Android: null = sem ponte (navegador), true/false = permitido ou não.
 // `denied` fica true depois que a pessoa recusou o pedido: aí só as configurações do sistema resolvem.
@@ -79,5 +80,7 @@ export async function saveSleep(form, previousId) {
 }
 
 export async function deleteSleep(id) {
+  const night = (data.value.sleep || []).find((e) => e.id === id);
+  if (night?.source === "health-connect") await dismissHc("sleep", night.date).catch(() => {});
   await remove("sleep", id);
 }

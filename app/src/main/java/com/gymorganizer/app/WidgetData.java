@@ -38,7 +38,7 @@ final class WidgetData {
         JSONObject clean = sanitize(json);
         if (clean == null) return false;
         synchronized (LOCK) {
-            prefs(c).edit().putString("data", clean.toString()).commit();
+            prefs(c).edit().putString("data", clean.toString()).apply(); // a memória já vale; o disco pode esperar
         }
         refreshAll(c);
         return true;
@@ -120,7 +120,7 @@ final class WidgetData {
             try {
                 reminders.put("pending", reminders.optInt("pending") - 1);
             } catch (JSONException e) { return; }
-            prefs(c).edit().putString("data", data.toString()).commit();
+            prefs(c).edit().putString("data", data.toString()).apply();
         }
         refreshAll(c);
     }
@@ -149,21 +149,28 @@ final class WidgetData {
         RemoteViews views = new RemoteViews(c.getPackageName(), R.layout.widget_workout);
         JSONObject data = load(c);
         JSONObject workout = data == null ? null : data.optJSONObject("workout");
+        String title, detail;
         if (data == null) {
-            views.setTextViewText(R.id.workout_title, c.getString(R.string.widget_empty_title));
-            views.setTextViewText(R.id.workout_detail, c.getString(R.string.widget_empty));
+            title = c.getString(R.string.widget_empty_title);
+            detail = c.getString(R.string.widget_empty);
         } else if (workout == null) {
-            views.setTextViewText(R.id.workout_title, c.getString(R.string.widget_workout_none));
-            views.setTextViewText(R.id.workout_detail, c.getString(R.string.widget_workout_none_detail));
+            title = c.getString(R.string.widget_workout_none);
+            detail = c.getString(R.string.widget_workout_none_detail);
         } else {
-            String detail = workout.optString("detail");
-            views.setTextViewText(R.id.workout_title, workout.optString("title"));
-            views.setTextViewText(R.id.workout_detail, detail);
-            views.setViewVisibility(R.id.workout_detail, detail.isEmpty() ? View.GONE : View.VISIBLE);
+            title = workout.optString("title");
+            detail = workout.optString("detail");
         }
+        views.setTextViewText(R.id.workout_title, title);
+        views.setTextViewText(R.id.workout_detail, detail);
+        views.setViewVisibility(R.id.workout_detail, detail.isEmpty() ? View.GONE : View.VISIBLE);
+        // Leitor de tela: a raiz clicável diz o conteúdo e o que o toque faz.
+        views.setContentDescription(android.R.id.background, c.getString(R.string.widget_workout_a11y,
+            detail.isEmpty() ? title : title + ". " + detail));
         views.setOnClickPendingIntent(android.R.id.background, open(c, "workout", 701));
         return views;
     }
+
+    private static int goal(JSONObject water) { return water.optInt("goal"); }
 
     static RemoteViews todayViews(Context c) {
         RemoteViews views = new RemoteViews(c.getPackageName(), R.layout.widget_today);
@@ -199,13 +206,21 @@ final class WidgetData {
                 ? String.format(BR, "%,d / %,d ml", ml, goal)
                 : String.format(BR, "%,d ml", ml);
             views.setTextViewText(R.id.today_water, value);
-            views.setProgressBar(R.id.today_water_bar, 100, goal > 0 ? Math.min(100, ml * 100 / goal) : 0, false);
+            int percent = goal > 0 ? (int) Math.min(100L, ml * 100L / goal) : 0;
+            views.setProgressBar(R.id.today_water_bar, 100, percent, false);
+            views.setContentDescription(R.id.today_water_bar, c.getString(R.string.widget_water_a11y,
+                String.format(BR, "%,d", ml), String.format(BR, "%,d", goal), percent));
             views.setViewVisibility(R.id.today_water_row, View.VISIBLE);
             views.setViewVisibility(R.id.today_water_bar, goal > 0 ? View.VISIBLE : View.GONE);
         } else {
             views.setViewVisibility(R.id.today_water_row, View.GONE);
             views.setViewVisibility(R.id.today_water_bar, View.GONE);
         }
+        StringBuilder spoken = new StringBuilder(headline);
+        if (next != null) spoken.append(". ").append(c.getString(R.string.widget_reminders_next, next.optString("name"), next.optString("time")));
+        if (water != null) spoken.append(". ").append(c.getString(R.string.widget_water)).append(": ")
+            .append(goal(water) > 0 ? String.format(BR, "%,d de %,d ml", water.optInt("ml"), goal(water)) : String.format(BR, "%,d ml", water.optInt("ml")));
+        views.setContentDescription(android.R.id.background, c.getString(R.string.widget_today_a11y, spoken.toString()));
         views.setOnClickPendingIntent(android.R.id.background, open(c, "health", 702));
         return views;
     }

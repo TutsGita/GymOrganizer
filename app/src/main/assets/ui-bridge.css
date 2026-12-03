@@ -1,0 +1,140 @@
+/* Ponte visual 0.7 (frente C1; alinhada pela frente F): o app legado com a identidade da interface nova.
+   Valores copiados de web/src/ui/tokens.css; regras do DESIGN.md (plano, sem gradiente nem vidro, peso até 600,
+   raios 6/10/12/20, lima para ação e treino, verde-água para saúde). Carregado por último no index.html.
+   Ativa com <html data-ui="06">, posto por ui-bridge.js; os temas Dracula antigos ficam sem efeito. */
+
+:root[data-ui="06"] {
+  color-scheme: dark;
+  --bg06: #0f1013; --surface06: #1a1c21; --surface2: #22252b; --surface3: #2b2f36;
+  --border06: #2a2d34; --border-strong: #3a3e47; --card-line: #ffffff0a;
+  --text-faint: #868b94; --accent06: #c7f464; --accent-soft: #29301e;
+  --health: #5eead4; --health-soft: #1a2f2e; --on-health: #0f1013; --scrim: #000000a6;
+  --font06: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+  /* Variáveis do legado mapeadas para os tokens 0.6. */
+  --text: #ecedef;
+  --muted: #a3a7af;
+  --background: var(--bg06);
+  --surface: var(--surface06);
+  --glass: var(--surface06);
+  --field: var(--surface2);
+  --hero: var(--surface06);
+  --glow: var(--bg06);
+  --glow-alt: var(--bg06);
+  --line: var(--border06);
+  --purple: var(--accent06);
+  --on-accent: #0f1013;
+  --selection: var(--accent-soft);
+  --green: var(--accent06);
+  --pink: #60a5fa;
+  --assist: #c7f46473;
+  --anatomy: var(--surface3);
+  --danger: #f87171;
+  --motion-ease: cubic-bezier(.16, 1, .3, 1);
+  font: 400 16px/1.5 var(--font06);
+}
+:root[data-ui="06"][data-theme="light"] {
+  color-scheme: light;
+  --bg06: #f6f6f4; --surface06: #ffffff; --surface2: #efefec; --surface3: #e7e7e3;
+  --border06: #e0e0db; --border-strong: #c8c9c3; --card-line: #e4e4df;
+  --text-faint: #6b7079; --accent06: #4a6311; --accent-soft: #edfbcd;
+  --health: #0f766e; --health-soft: #dcfaf6; --on-health: #ffffff; --scrim: #15171b73;
+  --text: #15171b;
+  --muted: #565a62;
+  --on-accent: #ffffff;
+  --pink: #2563eb;
+  --assist: #4a631166;
+  --danger: #b91c1c;
+}
+/* Nutrição e água: a cor de ação vira verde-água, como na aba Saúde. */
+:root[data-ui="06"][data-area="health"] {
+  --purple: var(--health);
+  --green: var(--health);
+  --on-accent: var(--on-health);
+  --selection: var(--health-soft);
+}
+
+/* Plano: sem brilho radial, sem vidro translúcido, sem sombra de profundidade. */
+:root[data-ui="06"] body::before { background: var(--background); }
+:root[data-ui="06"] body { background: var(--background); color: var(--text); -webkit-font-smoothing: antialiased; }
+:root[data-ui="06"] ::selection { background: var(--selection); color: var(--text); }
+:root[data-ui="06"] :is(button, input, select, textarea) { font-family: var(--font06); }
+:root[data-ui="06"] .glass,
+:root[data-ui="06"] .hero,
+:root[data-ui="06"] .record-plan { background: var(--surface); border: 1px solid var(--card-line); border-radius: 12px; padding: 16px; }
+:root[data-ui="06"] .hero { gap: 12px; margin-bottom: 24px; }
+:root[data-ui="06"] dialog { background: var(--surface); border: 1px solid var(--card-line); border-radius: 20px; padding: 16px; }
+:root[data-ui="06"] dialog::backdrop { background: var(--scrim); }
+:root[data-ui="06"] nav { background: var(--surface); border: 0; border-top: 1px solid var(--line); }
+:root[data-ui="06"] .record-tab .nav-symbol { box-shadow: none; border-color: var(--surface); }
+:root[data-ui="06"] .profile-rank .rank-avatar { box-shadow: none; }
+
+/* Botões: superfície 2 e raio 12; primário lima (verde-água na saúde); 44 px de alvo. */
+:root[data-ui="06"] button { background: var(--field); border: 0; border-radius: 12px; min-height: 44px; padding: 8px 16px; font-weight: 500; }
+:root[data-ui="06"] button:hover:not(:disabled) { background: var(--surface3); }
+:root[data-ui="06"] button.primary,
+:root[data-ui="06"] .scale-link { background: var(--purple); color: var(--on-accent); font-weight: 500; }
+:root[data-ui="06"] button.primary:hover:not(:disabled) { background: var(--purple); filter: brightness(1.06); }
+:root[data-ui="06"] button.danger { color: var(--danger); }
+:root[data-ui="06"] .icon-button { width: 44px; flex-basis: 44px; background: transparent; }
+:root[data-ui="06"] nav button,
+:root[data-ui="06"] nav button:hover:not(:disabled) { background: transparent; }
+:root[data-ui="06"] nav button[aria-current] { color: var(--purple); background: var(--selection); }
+:root[data-ui="06"] nav .record-tab[aria-current] { background: transparent; }
+:root[data-ui="06"] :is(button, input, select, textarea, a):focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+:root[data-ui="06"] .mode.selected,
+:root[data-ui="06"] .theme-option[aria-pressed="true"],
+:root[data-ui="06"] .calendar-sections [aria-pressed="true"] { background: var(--selection); color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+:root[data-ui="06"] .calendar-grid button { border-radius: 6px; background: transparent; }
+:root[data-ui="06"] .calendar-grid button[aria-pressed="true"] { background: var(--purple); color: var(--on-accent); }
+
+/* Campos. */
+:root[data-ui="06"] input:not([type=checkbox]),
+:root[data-ui="06"] select,
+:root[data-ui="06"] textarea { background: var(--field); border: 1px solid var(--line); border-radius: 12px; min-height: 48px; padding: 10px 12px; color: var(--text); }
+:root[data-ui="06"] label.field { gap: 8px; color: var(--text); font-size: .875rem; font-weight: 500; }
+:root[data-ui="06"] input[type=checkbox] { accent-color: var(--purple); }
+
+/* Tipografia: Inter/system, 24 / 18 / 16, nada acima de 600. */
+:root[data-ui="06"] h1 { font-size: 1.5rem; line-height: 1.2; letter-spacing: -.01em; font-weight: 600; }
+:root[data-ui="06"] h2 { font-size: 1.125rem; line-height: 1.33; letter-spacing: 0; font-weight: 600; }
+:root[data-ui="06"] h3 { font-size: 1rem; font-weight: 600; }
+:root[data-ui="06"] :is(strong, b, th, summary, .counter, .rank-avatar, .body-metric dd, .achievement-category summary, nav .record-tab, .calendar-grid button[aria-pressed="true"]) { font-weight: 600; }
+:root[data-ui="06"] small, :root[data-ui="06"] .muted { color: var(--muted); }
+:root[data-ui="06"] .counter, :root[data-ui="06"] .body-metric, :root[data-ui="06"] .week-stats { font-variant-numeric: tabular-nums; }
+:root[data-ui="06"] .bar .brand { display: none; }
+
+/* Raios e espaçamento (base 4). */
+:root[data-ui="06"] main { padding: 24px 16px 104px; }
+:root[data-ui="06"] .stack { gap: 12px; }
+:root[data-ui="06"] .tile-icon { border-radius: 10px; width: 40px; height: 40px; background: var(--selection); color: var(--purple); }
+:root[data-ui="06"] .body-metric { border-radius: 10px; background: var(--field); }
+:root[data-ui="06"] .thumb, :root[data-ui="06"] .media img { border-radius: 10px; background: var(--surface3); }
+:root[data-ui="06"] .photo-stage { background: var(--surface3); }
+:root[data-ui="06"] .progress-track { height: 8px; border-radius: 999px; background: var(--field); accent-color: var(--purple); }
+:root[data-ui="06"] progress::-webkit-progress-bar { background: var(--field); border-radius: 999px; }
+:root[data-ui="06"] progress::-webkit-progress-value { background: var(--purple); border-radius: 999px; }
+/* Toast igual ao da interface nova (.toast): --surface-3, texto normal, 48 px, 14 px de fonte. */
+:root[data-ui="06"] #toast { background: var(--surface3); color: var(--text); border: 0; border-radius: 12px; padding: 8px 16px; min-height: 48px; display: flex; align-items: center; font-size: .875rem; bottom: 80px; }
+/* Estado vazio, número grande e cabeçalhos com o mesmo desenho de .empty, .display e .section-head da interface nova. */
+:root[data-ui="06"] .empty { padding: 32px 24px; background: var(--surface); border: 1px solid var(--card-line); border-radius: 12px; color: var(--muted); }
+:root[data-ui="06"] .empty p { margin-top: 8px; }
+:root[data-ui="06"] .counter, :root[data-ui="06"] .scale-reading { font-size: 2rem; line-height: 1.1; letter-spacing: -.02em; font-weight: 600; }
+:root[data-ui="06"] .section-head { margin-bottom: 8px; }
+:root[data-ui="06"] .bar { margin-bottom: 24px; }
+:root[data-ui="06"] .workout-shortcuts, :root[data-ui="06"] .card-actions { gap: 8px; }
+:root[data-ui="06"] .check-row, :root[data-ui="06"] .muscle-entry, :root[data-ui="06"] .mission-list li, :root[data-ui="06"] .habit-entry { border-color: var(--line); }
+
+/* Aberto pela interface nova: sem barra de abas nem botão flutuante; o cabeçalho vira barra superior com Voltar. */
+:root[data-ui="06"][data-embedded] #navigation { display: none; }
+:root[data-ui="06"][data-embedded] main { padding: 0 16px calc(32px + env(safe-area-inset-bottom, 0px)); }
+:root[data-ui="06"][data-embedded] #toast { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+:root[data-ui="06"][data-embedded] #screen > header.bar {
+  position: sticky; top: env(safe-area-inset-top, 0px); z-index: 2; min-height: 56px; gap: 8px;
+  margin: 0 -16px 16px; padding: 0 16px 0 8px; background: var(--background); border-bottom: 1px solid var(--line);
+}
+:root[data-ui="06"][data-embedded] #screen > header.bar h1 { font-size: 1.125rem; line-height: 1.33; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-ui="06"] *, :root[data-ui="06"] *::before, :root[data-ui="06"] *::backdrop { animation: none !important; transition: none !important; }
+}

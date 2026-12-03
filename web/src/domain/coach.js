@@ -22,8 +22,18 @@
 //
 // Regras e limiares (COACH_THRESHOLDS):
 //  1. carga:<exercício> (destaque) — nas 2 últimas sessões do exercício (a última há no máximo 21 dias),
-//     TODAS as séries de trabalho chegaram ao topo da faixa da ficha (target.repsMax ou reps) e a carga não
-//     caiu. Sugere loadIncrement(). Máximo 3 dicas, as mais recentes.
+//     TODAS as séries de trabalho (sem aquecimento e sem drop) chegaram ao topo da faixa da ficha usada em
+//     cada sessão (target.repsMax, repsMax ou reps; a ficha da sessão pelo planId/mesocycleId, senão pelo
+//     nome, senão a primeira que tem o exercício) e a carga não caiu. Sugere loadIncrement(). Com RPE
+//     registrado ≤ 7 em todas as séries, basta 1 sessão no topo. Com RPE ≥ 9,5 nas 2 últimas sessões, não
+//     sobe (vira rpe:<exercício>, info, e conta para o deload). Exercício sem carga (peso 0): topo = 12 reps
+//     (ou a faixa, se maior); ao chegar, sugere acrescentar carga e voltar a 8. Máximo 3 dicas.
+//     reps-baixas:<exercício> (info) — nas 2 últimas sessões, metade ou mais das séries abaixo do mínimo da
+//     faixa (repsMin): sugere reduzir a carga. Máximo 3.
+//     volume:<grupo> — séries semanais por grupo (média de 14 dias; primário = 1, secundário = ½), com 4+
+//     treinos no período: abaixo de 10 (info, só se o grupo foi treinado) ou acima de 20 (aviso). Máximo 3.
+//     frequencia:<grupo> (info) — grupo treinado como primário em só 1 dia por semana nas 2 últimas semanas,
+//     com 4+ treinos no período: sugere 2× por semana. Máximo 2.
 //  2. equilibrio:empurrar-puxar — 28 dias, 20+ séries de tronco: empurrar ÷ puxar > 1,5 (aviso) ou < 0,67
 //     (info). Empurrar = primário peito/ombros/tríceps; puxar = dorsais/costas/bíceps.
 //     equilibrio:superior-inferior — 28 dias, 20+ séries: pernas < 25% (aviso) ou superiores < 25% (info).
@@ -57,7 +67,10 @@ import { nightsIn, formatDuration } from "./sleep.js";
 import { addDays, dayNumber, localDateOf } from "./calendar.js";
 
 export const COACH_THRESHOLDS = {
-  load: { sessions: 2, maxAgeDays: 21, maxTips: 3 },
+  load: { sessions: 2, maxAgeDays: 21, maxTips: 3, easyRpe: 7, hardRpe: 9.5, bodyweightTop: 12, bodyweightBase: 8 },
+  lowReps: { sessions: 2, maxAgeDays: 21, share: 0.5, maxTips: 3 },
+  volume: { days: 14, minSessions: 4, low: 10, high: 20, maxTips: 3 },
+  frequency: { days: 14, minSessions: 4, maxDaysPerWeek: 1, maxTips: 2 },
   balance: { days: 28, minSets: 20, pushPullHigh: 1.5, pushPullLow: 0.67, minShare: 0.25 },
   neglected: { days: 28, minSessions: 6, maxTips: 3 },
   strength: { days: 56, minSessions: 4, minSpanDays: 21, topExercises: 5, risePctWeek: 1, dropPctWeek: -1.5 },
@@ -71,7 +84,7 @@ export const COACH_THRESHOLDS = {
 };
 
 const SEVERITY_ORDER = { aviso: 0, destaque: 1, info: 2 };
-const RULE_ORDER = ["carga", "equilibrio", "negligenciado", "forca", "plato", "deload", "peso", "proteina", "sono", "adesao", "inatividade", "primeiro-treino"];
+const RULE_ORDER = ["carga", "rpe", "reps-baixas", "volume", "frequencia", "equilibrio", "negligenciado", "forca", "plato", "deload", "peso", "proteina", "sono", "adesao", "inatividade", "primeiro-treino"];
 const DAY_MS = 86_400_000;
 const PUSH = new Set(["chest", "shoulders", "triceps"]);
 const PULL = new Set(["lats", "middle back", "biceps"]);
@@ -82,6 +95,12 @@ const KEY_GROUPS = [
   ["quadriceps", ["quadriceps"], "quadríceps"], ["hamstrings", ["hamstrings"], "posteriores da coxa"], ["glutes", ["glutes"], "glúteos"]
 ];
 const LOWER_BODY = new Set(["quadriceps", "hamstrings", "glutes", "calves", "adductors", "abductors"]);
+// Grupos do volume semanal e da frequência (chave, músculos do catálogo, nome).
+export const VOLUME_GROUPS = [
+  ["chest", ["chest"], "peito"], ["back", ["lats", "middle back"], "costas"], ["shoulders", ["shoulders"], "ombros"],
+  ["biceps", ["biceps"], "bíceps"], ["triceps", ["triceps"], "tríceps"], ["quadriceps", ["quadriceps"], "quadríceps"],
+  ["hamstrings", ["hamstrings"], "posteriores da coxa"], ["glutes", ["glutes"], "glúteos"], ["calves", ["calves"], "panturrilhas"]
+];
 
 const nf1 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
 const nf0 = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 });
@@ -89,11 +108,14 @@ const kg = (value) => `${nf1.format(value)} kg`;
 const signed = (value, digits = 1) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${(digits ? nf1 : nf0).format(Math.abs(value))}`;
 const sessionTime = (session) => session.ended ?? session.started ?? 0;
 const isWork = (set) => set && set.kind !== "warmup";
+// Séries que contam para a regra de carga: sem aquecimento e sem drop (a drop é feita já cansada).
+const isLoadSet = (set) => isWork(set) && set.kind !== "drop";
+const rpeOf = (set) => { const v = Number(set?.rpe); return v >= 1 && v <= 10 ? v : null; };
 const mean = (values) => (values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null);
 const roundHalf = (value) => Math.round(value * 2) / 2;
 
-// Reta de mínimos quadrados: { slope, intercept } com x em dias.
-function regression(points) {
+// Reta de mínimos quadrados: { slope, intercept, meanY } com x em dias. Também usada pelas metas (goals.js).
+export function regression(points) {
   const mx = mean(points.map((p) => p.x));
   const my = mean(points.map((p) => p.y));
   let num = 0, den = 0;
@@ -155,39 +177,179 @@ function exerciseRows(sessions, exerciseId) {
     .map((row) => ({ ...row, time: sessionTime(row.session), best: Math.max(...row.sets.map((s) => e1rm(Number(s.weight) || 0, Number(s.reps) || 0))) }));
 }
 
+// Ficha usada numa sessão: a cópia da semana do mesociclo, a ficha gravada (planId), a de mesmo nome ou,
+// por último, a primeira ficha que tem o exercício.
+function planItemFor(ctx, session, exerciseId) {
+  const has = (plan) => (plan?.exercises || []).find((item) => item.id === exerciseId);
+  const candidates = [];
+  if (session.mesocycleId) candidates.push(ctx.plans.find((p) => p.mesocycleId === session.mesocycleId && (!session.planId || p.sourcePlanId === session.planId) && has(p)));
+  if (session.planId) candidates.push(ctx.plans.find((p) => p.id === session.planId && has(p)));
+  candidates.push(ctx.plans.find((p) => !p.generated && p.name === session.name && has(p)));
+  candidates.push(ctx.plans.find((p) => !p.generated && has(p)));
+  for (const plan of candidates) if (plan) return has(plan);
+  return null;
+}
+
+const rangeOf = (item) => {
+  if (!item) return { top: null, bottom: null };
+  const top = Number(item.target?.repsMax ?? item.repsMax ?? item.reps);
+  const bottom = Number(item.target?.repsMin ?? item.repsMin);
+  return { top: top > 0 ? top : null, bottom: bottom > 0 ? bottom : null };
+};
+
+// Linhas do exercício (sessões em ordem) com as séries da regra de carga e a faixa da ficha daquela sessão.
+function loadRows(ctx, id) {
+  return ctx.sessions
+    .filter((s) => sessionTime(s) <= ctx.now)
+    .map((session) => ({ session, sets: (session.records || []).filter((r) => r.id === id).flatMap((r) => (r.sets || []).filter(isLoadSet)) }))
+    .filter((row) => row.sets.length)
+    .sort((a, b) => sessionTime(a.session) - sessionTime(b.session))
+    .map((row) => ({ ...row, time: sessionTime(row.session), weight: Math.max(...row.sets.map((s) => Number(s.weight) || 0)), ...rangeOf(planItemFor(ctx, row.session, id)) }));
+}
+
 function loadRule(ctx) {
   const T = COACH_THRESHOLDS.load;
-  const targets = new Map();
-  for (const plan of ctx.plans) {
-    for (const item of plan.exercises || []) {
-      const top = Number(item.target?.repsMax ?? item.reps);
-      if (top > 0 && !targets.has(item.id)) targets.set(item.id, top);
-    }
-  }
+  const L = COACH_THRESHOLDS.lowReps;
+  const ids = new Set(ctx.plans.flatMap((plan) => (plan.exercises || []).map((item) => item.id)));
   const tips = [];
-  for (const [id, top] of targets) {
-    const rows = exerciseRows(ctx.sessions, id);
+  const lowTips = [];
+  const rpeTips = [];
+  for (const id of ids) {
+    const rows = loadRows(ctx, id);
+    if (!rows.length || ctx.now - rows.at(-1).time > T.maxAgeDays * DAY_MS) continue;
+    const latest = rows.at(-1);
+    const name = ctx.nameOf(id, latest.session.records.find((r) => r.id === id)?.name);
+    const bodyweight = latest.weight <= 0;
+    const topOf = (row) => (bodyweight ? Math.max(T.bodyweightTop, row.top || 0) : row.top);
+    const atTop = (row) => topOf(row) > 0 && row.sets.every((s) => Number(s.reps) >= topOf(row));
     const last = rows.slice(-T.sessions);
-    if (last.length < T.sessions || ctx.now - last.at(-1).time > T.maxAgeDays * DAY_MS) continue;
-    const allTop = last.every((row) => row.sets.every((s) => Number(s.reps) >= top));
-    const weights = last.map((row) => Math.max(...row.sets.map((s) => Number(s.weight) || 0)));
-    const weight = weights.at(-1);
-    if (!allTop || weight <= 0 || weights.some((w, i) => i > 0 && w < weights[i - 1])) continue;
-    const exercise = ctx.lookup?.(id);
-    const step = loadIncrement(exercise, weight);
-    const name = ctx.nameOf(id, last.at(-1).session.records.find((r) => r.id === id)?.name);
-    tips.push({
-      time: last.at(-1).time,
-      tip: {
+    const weights = last.map((row) => row.weight);
+    const steady = !weights.some((w, i) => i > 0 && w < weights[i - 1]);
+    const rpes = (row) => row.sets.map(rpeOf);
+    const hard = (row) => rpes(row).some((v) => v !== null && v >= T.hardRpe);
+    const easy = (row) => rpes(row).every((v) => v !== null && v <= T.easyRpe);
+
+    // RPE no limite nas 2 últimas sessões: segura a carga.
+    if (last.length >= T.sessions && last.every(hard)) {
+      rpeTips.push({
+        id: `rpe:${id}`, kind: "rpe", severity: "info",
+        title: `Esforço no limite: ${name}`,
+        text: `RPE 9,5 ou mais nos ${T.sessions} últimos treinos. Mantenha a carga por enquanto; se continuar assim, faça uma semana mais leve.`,
+        action: { type: "deload" },
+        evidence: { exerciseId: id, rpe: last.map((row) => Math.max(...rpes(row).filter((v) => v !== null))), sessionIds: last.map((r) => r.session.id) }
+      });
+      continue;
+    }
+
+    const twoAtTop = last.length >= T.sessions && last.every(atTop) && steady;
+    const oneEasy = !twoAtTop && !bodyweight && atTop(latest) && easy(latest);
+    if ((twoAtTop || oneEasy) && (bodyweight || latest.weight > 0)) {
+      const top = topOf(latest);
+      const evidence = { targetReps: top, weight: latest.weight, sessionIds: (oneEasy ? [latest] : last).map((r) => r.session.id), reps: (oneEasy ? [latest] : last).map((r) => r.sets.map((s) => Number(s.reps))), bodyweight, earlyByRpe: oneEasy };
+      if (bodyweight) {
+        tips.push({ time: latest.time, tip: {
+          id: `carga:${id}`, kind: "carga", severity: "destaque",
+          title: `Hora de acrescentar carga: ${name}`,
+          text: `Você fez ${top}+ repetições em todas as séries nos dois últimos treinos. Acrescente um pouco de carga (colete, mochila ou halter) e volte a ${T.bodyweightBase} repetições; depois suba de novo até ${top}.`,
+          action: { type: "increase-load", exerciseId: id, from: 0, to: null },
+          evidence
+        } });
+        continue;
+      }
+      const step = loadIncrement(ctx.lookup?.(id), latest.weight);
+      tips.push({ time: latest.time, tip: {
         id: `carga:${id}`, kind: "carga", severity: "destaque",
         title: `Hora de subir a carga: ${name}`,
-        text: `Você fez ${top}+ repetições em todas as séries nos dois últimos treinos com ${kg(weight)}. Tente ${kg(weight + step)} na próxima; se a técnica piorar, volte.`,
-        action: { type: "increase-load", exerciseId: id, from: weight, to: weight + step },
-        evidence: { targetReps: top, weight, increment: step, sessionIds: last.map((r) => r.session.id), reps: last.map((r) => r.sets.map((s) => Number(s.reps))) }
-      }
-    });
+        text: oneEasy
+          ? `Você fez ${top}+ repetições em todas as séries com ${kg(latest.weight)} e RPE até ${T.easyRpe}: sobrou fôlego. Tente ${kg(latest.weight + step)} na próxima; se a técnica piorar, volte.`
+          : `Você fez ${top}+ repetições em todas as séries nos dois últimos treinos com ${kg(latest.weight)}. Tente ${kg(latest.weight + step)} na próxima; se a técnica piorar, volte.`,
+        action: { type: "increase-load", exerciseId: id, from: latest.weight, to: latest.weight + step },
+        evidence: { ...evidence, increment: step }
+      } });
+      continue;
+    }
+
+    // Repetições abaixo da faixa por 2 sessões: carga alta demais.
+    const lastLow = rows.slice(-L.sessions);
+    const below = (row) => row.bottom > 0 && row.sets.filter((s) => Number(s.reps) < row.bottom).length >= Math.ceil(row.sets.length * L.share);
+    if (!bodyweight && lastLow.length >= L.sessions && lastLow.every(below)) {
+      const step = loadIncrement(ctx.lookup?.(id), latest.weight);
+      const to = Math.max(0, latest.weight - step);
+      lowTips.push({ time: latest.time, tip: {
+        id: `reps-baixas:${id}`, kind: "reps-baixas", severity: "info",
+        title: `Carga pesada demais: ${name}`,
+        text: `Nos ${L.sessions} últimos treinos a maioria das séries ficou abaixo de ${latest.bottom} repetições, o mínimo da faixa. Tente ${kg(to)} e complete a faixa com boa técnica.`,
+        action: { type: "decrease-load", exerciseId: id, from: latest.weight, to },
+        evidence: { exerciseId: id, repsMin: latest.bottom, weight: latest.weight, reps: lastLow.map((r) => r.sets.map((s) => Number(s.reps))), sessionIds: lastLow.map((r) => r.session.id) }
+      } });
+    }
   }
-  return tips.sort((a, b) => b.time - a.time).slice(0, T.maxTips).map((t) => t.tip);
+  const pick = (list, n) => list.sort((a, b) => b.time - a.time).slice(0, n).map((t) => t.tip);
+  return [...pick(tips, T.maxTips), ...pick(lowTips, L.maxTips), ...rpeTips];
+}
+
+// Séries semanais por grupo (VOLUME_GROUPS): média dos últimos `days` dias, primário = 1, secundário = ½ (o
+// registro conta uma vez por grupo). Também os dias em que cada grupo foi primário.
+// -> [{ group, name, muscles, sets (por semana), primarySets, days, low, high, status: "baixo" | "ok" | "alto" | "zero" }]
+export function weeklySetsByMuscle(sessions, { now = Date.now(), days = COACH_THRESHOLDS.volume.days, lookup } = {}) {
+  const T = COACH_THRESHOLDS.volume;
+  const since = now - days * DAY_MS;
+  const totals = new Map(VOLUME_GROUPS.map(([group]) => [group, { sets: 0, primarySets: 0, days: new Set() }]));
+  for (const session of sessions || []) {
+    const time = sessionTime(session);
+    if (time < since || time > now) continue;
+    const day = localDateOf(time);
+    for (const record of session.records || []) {
+      const sets = (record.sets || []).filter(isWork).length;
+      if (!sets) continue;
+      const exercise = lookup?.(record.id);
+      const primary = record.primaryMuscles?.length ? record.primaryMuscles : exercise?.primaryMuscles || [];
+      const secondary = exercise?.secondaryMuscles || [];
+      for (const [group, muscles] of VOLUME_GROUPS) {
+        const t = totals.get(group);
+        if (primary.some((m) => muscles.includes(m))) { t.sets += sets; t.primarySets += sets; t.days.add(day); }
+        else if (secondary.some((m) => muscles.includes(m))) t.sets += sets * 0.5;
+      }
+    }
+  }
+  const weeks = days / 7;
+  return VOLUME_GROUPS.map(([group, muscles, name]) => {
+    const t = totals.get(group);
+    const sets = Math.round((t.sets / weeks) * 10) / 10;
+    const status = sets <= 0 ? "zero" : sets < T.low ? "baixo" : sets > T.high ? "alto" : "ok";
+    return { group, name, muscles, sets, primarySets: t.primarySets, days: t.days.size, perWeek: Math.round((t.days.size / weeks) * 10) / 10, low: T.low, high: T.high, status };
+  });
+}
+
+function volumeRules(ctx) {
+  const V = COACH_THRESHOLDS.volume;
+  const F = COACH_THRESHOLDS.frequency;
+  const since = ctx.now - V.days * DAY_MS;
+  const recent = ctx.sessions.filter((s) => sessionTime(s) >= since && sessionTime(s) <= ctx.now);
+  if (recent.length < Math.min(V.minSessions, F.minSessions)) return [];
+  // Só com histórico que cubra a janela inteira (senão a média semanal sai baixa sem motivo).
+  const first = Math.min(...ctx.sessions.map(sessionTime));
+  if (ctx.now - first < (V.days - 1) * DAY_MS) return [];
+  const list = weeklySetsByMuscle(ctx.sessions, { now: ctx.now, days: V.days, lookup: ctx.lookup });
+  const tips = [];
+  if (recent.length >= V.minSessions) {
+    const high = list.filter((g) => g.status === "alto").sort((a, b) => b.sets - a.sets).slice(0, V.maxTips);
+    const low = list.filter((g) => g.status === "baixo").sort((a, b) => a.sets - b.sets).slice(0, Math.max(0, V.maxTips - high.length));
+    for (const g of high) {
+      tips.push({ id: `volume:${g.group}`, kind: "volume", severity: "aviso", title: `Volume alto: ${g.name}`, text: `Cerca de ${nf1.format(g.sets)} séries por semana para ${g.name}, acima da faixa de ${V.low} a ${V.high}. Mais que isso costuma atrapalhar a recuperação sem trazer ganho; tire algumas séries.`, action: { type: "deload" }, evidence: { group: g.group, setsPerWeek: g.sets, low: V.low, high: V.high, days: V.days } });
+    }
+    for (const g of low) {
+      tips.push({ id: `volume:${g.group}`, kind: "volume", severity: "info", title: `Pouco volume: ${g.name}`, text: `Cerca de ${nf1.format(g.sets)} séries por semana para ${g.name}. A faixa que costuma dar resultado é de ${V.low} a ${V.high}; acrescente algumas séries.`, action: { type: "add-exercise", muscles: g.muscles }, evidence: { group: g.group, setsPerWeek: g.sets, low: V.low, high: V.high, days: V.days } });
+    }
+  }
+  if (recent.length >= F.minSessions) {
+    const weeks = F.days / 7;
+    const rare = list.filter((g) => g.days > 0 && g.days <= F.maxDaysPerWeek * weeks && g.primarySets >= 3).sort((a, b) => b.primarySets - a.primarySets).slice(0, F.maxTips);
+    for (const g of rare) {
+      tips.push({ id: `frequencia:${g.group}`, kind: "frequencia", severity: "info", title: `${g.name[0].toUpperCase()}${g.name.slice(1)} só 1× por semana`, text: `Nas últimas ${weeks} semanas ${g.name} foi treinado em ${g.days} ${g.days === 1 ? "dia" : "dias"}. Dividir as mesmas séries em 2 dias por semana costuma render mais.`, action: { type: "add-exercise", muscles: g.muscles }, evidence: { group: g.group, days: g.days, weeks, primarySets: g.primarySets } });
+    }
+  }
+  return tips;
 }
 
 function musclesOf(ctx, record) {
@@ -307,10 +469,12 @@ function strengthRules(ctx) {
   const D = COACH_THRESHOLDS.deload;
   const streak = weekStreak(ctx.sessions.filter((s) => sessionTime(s) <= ctx.now), ctx.now);
   const activeMeso = ctx.mesocycles.some((m) => m.status === "active");
+  // Exercícios com RPE no limite repetido também pedem uma semana leve.
+  stalled += ctx.hardRpe || 0;
   if (!activeMeso && (stalled >= D.stalled || (stalled >= 1 && streak >= D.streakWeeks))) {
     tips.push({
       id: "deload", kind: "deload", severity: "aviso", title: "Hora de um deload?",
-      text: `${stalled} exercício${stalled > 1 ? "s" : ""} principa${stalled > 1 ? "is pararam" : "l parou"} de evoluir${streak ? ` e você treina há ${streak} semanas seguidas` : ""}. Uma semana com metade das séries e cargas mais leves ajuda a recuperar e voltar mais forte.`,
+      text: `${stalled} exercício${stalled > 1 ? "s" : ""} principa${stalled > 1 ? "is pararam" : "l parou"} de evoluir ou ${stalled > 1 ? "estão" : "está"} no limite do esforço${streak ? ` e você treina há ${streak} semanas seguidas` : ""}. Uma semana com metade das séries e cargas mais leves ajuda a recuperar e voltar mais forte.`,
       action: { type: "deload" },
       evidence: { stalledExercises: stalled, weekStreak: streak }
     });
@@ -467,8 +631,10 @@ export function analyze(context = {}) {
     lookup: context.lookup,
     nameOf: (id, fallback) => context.nameOf?.(id, fallback) || fallback || String(id).replace(/_/g, " ")
   };
+  const load = loadRule(ctx);
+  ctx.hardRpe = load.filter((tip) => tip.kind === "rpe").length;
   const tips = [
-    ...loadRule(ctx), ...balanceRules(ctx), ...strengthRules(ctx), ...weightRule(ctx),
+    ...load, ...volumeRules(ctx), ...balanceRules(ctx), ...strengthRules(ctx), ...weightRule(ctx),
     ...proteinRules(ctx), ...sleepRules(ctx), ...adherenceRules(ctx), ...inactivityRule(ctx)
   ].filter((tip) => !isDismissed(context.dismissed, tip.id, now));
   tips.sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity] || RULE_ORDER.indexOf(a.kind) - RULE_ORDER.indexOf(b.kind) || a.id.localeCompare(b.id));

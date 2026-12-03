@@ -16,7 +16,7 @@ export const STATE_LABELS = { fresca: "Pronto para treinar", recuperando: "Recup
 export const ESTIMATE_NOTE = "Estimativa baseada no volume e no tempo desde o treino.";
 
 function Bar({ item }) {
-  return <span class="co-bar" data-state={item.state} aria-hidden="true"><i style={`width:${Math.max(2, item.recovery)}%`} /></span>;
+  return <span class="meter health" data-state={item.state} aria-hidden="true"><i style={`width:${Math.max(2, item.recovery)}%`} /></span>;
 }
 
 // Faixa da Início: os 3 grupos mais fadigados e quando ficam prontos. Some sem nenhum treino registrado.
@@ -26,7 +26,7 @@ export function RecoveryStrip() {
   const top = mostFatigued(recovery.value, 3);
   return (
     <section class="section" aria-labelledby="rec-strip-title">
-      <div class="section-head co-head">
+      <div class="section-head">
         <h2 class="label" id="rec-strip-title">Recuperação</h2>
         <button type="button" class="ghost health" onClick={() => open("recovery")}>Ver mapa</button>
       </div>
@@ -34,7 +34,7 @@ export function RecoveryStrip() {
         {top.length
           ? top.map((item) => (
             <div class="co-rec-line" key={item.muscle}>
-              <span class="nm">{capitalize(item.name)}<span class="co-sr">: {item.recovery}% recuperado,</span></span>
+              <span class="nm">{capitalize(item.name)}<span class="sr-only">: {item.recovery}% recuperado,</span></span>
               <Bar item={item} />
               <span class="when">{readyText(item, now)}</span>
             </div>

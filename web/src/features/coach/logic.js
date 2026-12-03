@@ -1,7 +1,7 @@
 // Regras de tela do treinador, da recuperação, da periodização e da substituição. Funções puras (sem
 // Preact e sem banco), testadas em tests/coach-ui.test.js. As regras de negócio ficam em src/domain/.
 import { COACH_THRESHOLDS } from "../../domain/coach.js";
-import { applyWeek, detectWeek, setWeek } from "../../domain/periodization.js";
+import { applyWeek, detectWeek, isProgramMeso, mesoPart, setWeek } from "../../domain/periodization.js";
 import { startWorkout } from "../../domain/workout.js";
 
 const DAY_MS = 86_400_000;
@@ -23,11 +23,15 @@ export function periodizedPlans(plans = [], mesocycles = []) {
   const out = [];
   for (const meso of mesocycles) {
     if (meso?.status !== "active") continue;
-    const plan = plans.find((p) => p.id === meso.planId);
     const week = meso.weekPlan?.[Math.min(Math.max(1, meso.currentWeek), meso.weeks) - 1];
-    if (!plan || !week) continue;
+    if (!week) continue;
     const day = week.days.reduce((best, d, i) => (d.repsMax > week.days[best].repsMax ? i : best), 0);
-    out.push(applyWeek(plan, meso, { week: meso.currentWeek, day }));
+    // Rotina inteira: uma cópia por ficha da rotina.
+    for (const planId of isProgramMeso(meso) ? meso.planIds : [meso.planId]) {
+      const plan = plans.find((p) => p.id === planId);
+      const part = mesoPart(meso, planId);
+      if (plan && part) out.push(applyWeek(plan, part, { week: meso.currentWeek, day }));
+    }
   }
   return out;
 }
@@ -91,7 +95,8 @@ export const dismissedCount = (tips, map, now = Date.now()) => (tips || []).leng
 // --- Treinador: grupos, ícones e ações ---------------------------------------------------------------------
 
 export const TIP_GROUPS = [
-  { key: "carga", label: "Carga", kinds: ["carga", "inatividade", "primeiro-treino"] },
+  { key: "carga", label: "Carga", kinds: ["carga", "reps-baixas", "rpe", "inatividade", "primeiro-treino"] },
+  { key: "volume", label: "Volume e frequência", kinds: ["volume", "frequencia"] },
   { key: "equilibrio", label: "Equilíbrio", kinds: ["equilibrio", "negligenciado"] },
   { key: "forca", label: "Força", kinds: ["forca", "plato"] },
   { key: "peso", label: "Peso e dieta", kinds: ["peso", "proteina"] },
@@ -109,7 +114,7 @@ export function groupTips(tips) {
 }
 
 const KIND_ICONS = {
-  carga: "chart", equilibrio: "layers", negligenciado: "layers", forca: "bolt", plato: "minus", deload: "battery",
+  carga: "chart", "reps-baixas": "chart", rpe: "bolt", volume: "layers", frequencia: "calendar", equilibrio: "layers", negligenciado: "layers", forca: "bolt", plato: "minus", deload: "battery",
   peso: "scale", proteina: "food", sono: "moon", adesao: "pill", inatividade: "calendar", "primeiro-treino": "play"
 };
 const HEALTH_KINDS = new Set(["peso", "proteina", "sono", "adesao", "deload"]);
@@ -126,7 +131,8 @@ export function tipLook(tip) {
 export function tipAction(tip, { nextPlanId = null, hasPlans = false } = {}) {
   const action = tip?.action;
   switch (action?.type) {
-    case "increase-load": return { type: "exercise", id: action.exerciseId, label: "Abrir exercício" };
+    case "increase-load":
+    case "decrease-load": return { type: "exercise", id: action.exerciseId, label: "Abrir exercício" };
     case "substitute": return { type: "exercise", id: action.exerciseId, label: "Ver alternativas" };
     case "add-exercise": return nextPlanId ? { type: "plan-edit", id: nextPlanId, label: "Editar ficha" } : { type: "train", label: "Abrir fichas" };
     case "deload": return nextPlanId ? { type: "periodize", planId: nextPlanId, label: "Periodizar ficha" } : { type: "train", label: "Abrir fichas" };
@@ -181,7 +187,9 @@ export const MODEL_OPTIONS = [
 ];
 export const modelLabel = (key) => MODEL_OPTIONS.find((m) => m.key === key)?.label || key;
 
-export const activeMesoFor = (mesocycles, planId) => (mesocycles || []).find((m) => m.status === "active" && m.planId === planId) || null;
+// Mesociclo ativo que cobre a ficha: o da própria ficha ou o da rotina inteira que a inclui.
+export const activeMesoFor = (mesocycles, planId) => (mesocycles || []).find((m) => m.status === "active" && (m.planId === planId || (isProgramMeso(m) && m.planIds.includes(planId)))) || null;
+export const activeMesoForProgram = (mesocycles, programId) => (mesocycles || []).find((m) => m.status === "active" && m.programId === programId) || null;
 
 // Avança a semana do mesociclo quando passam semanas de calendário com treino desta ficha (detectWeek).
 // Conta só as semanas novas desde a última sincronização (`syncedCompleted`), então voltar uma semana à mão
@@ -194,7 +202,8 @@ export function syncMeso(meso, sessions, now = Date.now()) {
   return { ...setWeek(meso, meso.currentWeek + (found.completedWeeks - seen)), syncedCompleted: found.completedWeeks };
 }
 
-// Qual dia do ondulatório vem agora (treinos desta ficha na semana, em ciclo). Linear e blocos: 0.
+// Qual dia do ondulatório vem agora (treinos desta ficha na semana, em ciclo; na rotina inteira, treinos de
+// qualquer ficha da rotina). Linear e blocos: 0.
 export function mesoNextDay(meso, sessions, now = Date.now()) {
   const days = meso?.weekPlan?.[meso.currentWeek - 1]?.days?.length || 1;
   if (days <= 1) return 0;
@@ -204,7 +213,7 @@ export function mesoNextDay(meso, sessions, now = Date.now()) {
 // Treino em andamento de uma semana do mesociclo, a partir de uma CÓPIA da ficha com os alvos (applyWeek).
 // A ficha original não muda. A sessão finalizada leva planId (ficha original) e mesocycleId.
 export function startMesoWorkout(plan, meso, { week = meso.currentWeek, day = 0, profileId, program = null, rest = 90, now = Date.now() } = {}) {
-  const copy = applyWeek(plan, meso, { week, day });
+  const copy = applyWeek(plan, mesoPart(meso, plan.id) || meso, { week, day });
   const active = startWorkout(copy, { profileId, program, rest, now });
   active.plan = { ...active.plan, sourcePlanId: copy.sourcePlanId, mesocycleId: copy.mesocycleId, mesoWeek: copy.mesoWeek, mesoDay: copy.mesoDay };
   return active;

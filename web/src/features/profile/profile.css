@@ -1,0 +1,14 @@
+/* Perfil, Ajustes e folha de peso (frente B, 0.7). */
+.weight-sheet { gap:var(--s4); }
+.ws-row { display:grid; grid-template-columns:44px minmax(0, 1fr) 44px; align-items:center; gap:var(--s2); }
+.ws-row .iconbtn { margin:0; background:var(--surface-2); border-radius:var(--r-md); width:44px; height:44px; }
+.ws-day { align-self:flex-start; }
+.ws-scale { display:flex; flex-direction:column; gap:var(--s2); }
+.ws-scale p { text-align:center; }
+
+.set-card { display:flex; flex-direction:column; gap:var(--s4); }
+.set-card select.field-in { width:100%; }
+
+.new-profile { display:flex; flex-direction:column; gap:var(--s2); padding-top:var(--s3); border-top:1px solid var(--border); margin-top:var(--s2); }
+.new-profile .in-row { display:flex; gap:var(--s2); align-items:flex-start; }
+.new-profile .in-row .field-in { flex:1; min-width:0; }

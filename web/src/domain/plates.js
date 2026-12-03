@@ -48,3 +48,37 @@ export function groupPlates(list) {
   }
   return out;
 }
+
+// --- Libras e aquecimento (0.7) ---
+// Em lb a conta é a mesma (platesFor não sabe a unidade): só mudam a barra e as anilhas padrão.
+export const LB_PLATES = [45, 35, 25, 10, 5, 2.5];
+export const LB_BAR_OPTIONS = [45, 35, 25, 0];
+export const LB_PLATE_CHOICES = [55, 45, 35, 25, 15, 10, 5, 2.5, 1.25];
+
+// Opções da calculadora por unidade e a chave do ajuste onde a escolha fica salva.
+export function plateOptions(unit = "kg") {
+  return unit === "lb"
+    ? { key: "platesLb", bar: 45, bars: LB_BAR_OPTIONS, plates: LB_PLATES, choices: LB_PLATE_CHOICES }
+    : { key: "plates", bar: 20, bars: BAR_OPTIONS, plates: DEFAULT_PLATES, choices: PLATE_CHOICES };
+}
+
+// Séries de aquecimento: barra × 10, 50% × 5, 70% × 3, 85% × 1 da carga de trabalho, cada uma na maior
+// carga montável com as anilhas disponíveis sem passar do alvo. Cargas repetidas ou que já chegam na de
+// trabalho saem. Tudo na mesma unidade de `work`. -> [{ weight, reps, perSide }]
+export const WARMUP_STEPS = [[0, 10], [0.5, 5], [0.7, 3], [0.85, 1]];
+
+export function warmupPlan(work, { bar = 20, plates = DEFAULT_PLATES } = {}) {
+  const target = Number(work);
+  if (!Number.isFinite(target) || target <= 0) return [];
+  const out = [];
+  for (const [pct, reps] of WARMUP_STEPS) {
+    if (pct === 0 && !bar) continue;
+    const goal = pct === 0 ? bar : target * pct;
+    const result = platesFor(goal, { bar, plates });
+    const weight = result.loaded;
+    if (weight <= 0 || weight >= target) continue;
+    if (out.length && weight <= out.at(-1).weight) continue;
+    out.push({ weight, reps, perSide: result.perSide });
+  }
+  return out;
+}
