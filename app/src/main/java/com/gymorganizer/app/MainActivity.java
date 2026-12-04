@@ -215,7 +215,7 @@ public final class MainActivity extends Activity {
     }
 
     private static boolean isAppPage(String url) {
-        return url != null && url.startsWith(APP_PAGES) && !url.contains("..");
+        return AppPages.isAppPage(url);
     }
 
     /** Guarda a rota pedida (só valores conhecidos) e a retira do Intent para não repetir. */
@@ -247,7 +247,7 @@ public final class MainActivity extends Activity {
 
     private void rescheduleReminders() {
         android.content.Context app = getApplicationContext();
-        new Thread(() -> Reminders.reschedule(app), "gym-reminders").start();
+        Background.receive(null, () -> Reminders.reschedule(app)); // fila própria: não espera arquivos lentos
     }
 
     private void notifyPermissionResult(boolean granted) {
@@ -352,7 +352,7 @@ public final class MainActivity extends Activity {
             if (base64.length() > 8_000_000) { runOnUiThread(() -> showCardMessage("A imagem ficou grande demais.")); return; }
             String name = filename == null ? "" : filename.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
             if (name.length() > 100) name = name.substring(0, 100);
-            String title = name.isEmpty() ? "Gym Organizer.png" : (name.toLowerCase().endsWith(".png") ? name : name + ".png");
+            String title = name.isEmpty() ? "Gym Organizer.png" : (name.toLowerCase(java.util.Locale.ROOT).endsWith(".png") ? name : name + ".png");
             // Decodifica aqui (thread da ponte), não na main thread.
             byte[] pixels;
             try {
@@ -647,7 +647,7 @@ public final class MainActivity extends Activity {
     }
 
     private void savePlanPdf(JSONObject plan, Uri destination) {
-        new Thread(() -> {
+        Background.file(() -> {
             String message;
             try (java.io.OutputStream stream = getContentResolver().openOutputStream(destination)) {
                 if (stream == null) throw new java.io.IOException("Destino indisponível");
@@ -658,7 +658,7 @@ public final class MainActivity extends Activity {
             }
             String result = message;
             runOnUiThread(() -> showCardMessage(result));
-        }, "gym-plan-pdf").start();
+        });
     }
 
     private final class BackupBridge {
@@ -711,7 +711,7 @@ public final class MainActivity extends Activity {
     }
 
     private void saveBackup(byte[] bytes, Uri destination) {
-        new Thread(() -> {
+        Background.file(() -> {
             String message;
             try (java.io.OutputStream stream = getContentResolver().openOutputStream(destination, "wt")) {
                 if (stream == null) throw new java.io.IOException("Destino indisponível");
@@ -722,11 +722,11 @@ public final class MainActivity extends Activity {
             }
             String result = message;
             runOnUiThread(() -> showCardMessage(result));
-        }, "gym-backup-save").start();
+        });
     }
 
     private void loadBackup(Uri source) {
-        new Thread(() -> {
+        Background.file(() -> {
             String text = null;
             String error = null;
             try (java.io.InputStream stream = getContentResolver().openInputStream(source)) {
@@ -739,7 +739,7 @@ public final class MainActivity extends Activity {
                     buffer.write(chunk, 0, read);
                 }
                 text = buffer.toString("UTF-8");
-            } catch (java.io.IOException | SecurityException failure) {
+            } catch (java.io.IOException | SecurityException | IllegalArgumentException | IllegalStateException failure) {
                 error = "grande".equals(failure.getMessage())
                     ? "O arquivo é grande demais para ser um backup." : "Não foi possível ler o arquivo.";
             }
@@ -754,7 +754,7 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 if (view != null && !isFinishing() && !isDestroyed()) view.evaluateJavascript(script, null);
             });
-        }, "gym-backup-load").start();
+        });
     }
 
     private void showCardMessage(String message) {
@@ -778,7 +778,8 @@ public final class MainActivity extends Activity {
     private void handleBack() {
         if (view == null) { finish(); return; }
         view.evaluateJavascript("window.gymBack ? window.gymBack() : false", result -> {
-            if ("false".equals(result) && !moveTaskToBack(true)) finish();
+            // "false", "null" (página ainda não carregou) ou erro: não há o que voltar, então vai para o fundo.
+            if (!"true".equals(result) && !moveTaskToBack(true)) finish();
         });
     }
 

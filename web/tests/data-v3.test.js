@@ -34,7 +34,10 @@ const V3_RECORDS = {
     { id: "lembrete-vitd:2026-10-31:09:00", reminderId: "lembrete-vitd", profileId: "personal", date: "2026-10-31", time: "09:00", status: "taken", at: 1761912000000 }
   ],
   sleep: [{ id: "sono-1", profileId: "personal", date: "2026-12-01", bedtime: "23:30", wake: "07:00", quality: 4, awakenings: 1 }],
-  mesocycles: [{ id: "meso-1", profileId: "personal", planId: "ficha-1700000000000-a1b2c3", model: "linear", weeks: 5, currentWeek: 2, startDate: "2026-11-23", createdAt: 1763856000000 }]
+  mesocycles: [{ id: "meso-1", profileId: "personal", planId: "ficha-1700000000000-a1b2c3", model: "linear", weeks: 5, currentWeek: 2, startDate: "2026-11-23", createdAt: 1763856000000 }],
+  // Stores do esquema v4.
+  goals: [{ id: "meta-1", profileId: "personal", kind: "weight", target: 78, deadline: "2027-03-01", createdAt: 1763856000002 }],
+  photos: [{ id: "foto-1", profileId: "personal", date: "2026-12-01", createdAt: 1764590000001 }]
 };
 
 const withV3 = (stores) => ({ ...stores, ...clone(V3_RECORDS) });
@@ -81,7 +84,7 @@ describe("esquema v3", () => {
     const name = uniqueName("v2-para-v3");
     const before = await createV2Database(name);
     const db = await openDatabase(name, { now: 1764633600000 });
-    expect(db.version).toBe(3);
+    expect(db.version).toBe(SCHEMA_VERSION);
     for (const store of STORES_BY_VERSION[2]) {
       const expected = clone(before[store]);
       if (store === "settings") expected.push({ key: "migration", value: { from: 1, to: 2, at: 1 } });
@@ -94,8 +97,8 @@ describe("esquema v3", () => {
     const snapshots = await db.getAll("snapshots");
     expect(snapshots).toHaveLength(2);
     const upgrade = snapshots.at(-1);
-    expect(upgrade).toMatchObject({ from: 2, to: 3, at: 1764633600000 });
-    expect(upgrade.reason).toMatch(/versão 2 para a 3/);
+    expect(upgrade).toMatchObject({ from: 2, to: SCHEMA_VERSION, at: 1764633600000 });
+    expect(upgrade.reason).toMatch(/versão 2 para a 4/);
     expect(upgrade.backup.data.sessions).toHaveLength(before.sessions.length);
     expect(Object.keys(upgrade.backup.data).sort()).toEqual([...STORES_BY_VERSION[2]].sort());
     // A cópia é um backup v2 válido, restaurável pelo fluxo normal de importação.
@@ -143,7 +146,7 @@ describe("backup v3", () => {
     expect(backup.data.reminderLog).toHaveLength(3);
 
     const parsed = parseBackup(JSON.stringify(backup));
-    expect(parsed.source).toBe("v3");
+    expect(parsed.source).toBe("v4");
     const target = await openDatabase(uniqueName("backup-v3-destino"));
     await importBackup(target, parsed.stores);
     const again = await exportBackup(target, { now: 0 });
