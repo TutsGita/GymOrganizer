@@ -11,7 +11,7 @@ export const BACKUP_FORMAT = 4;
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const newerMessage = "O backup foi criado por uma versão mais nova do app. Atualize o Gym Organizer.";
 
-export async function exportBackup(db, { appVersion = "0.7.0-dev", now = Date.now() } = {}) {
+export async function exportBackup(db, { appVersion = "0.7.1-dev", now = Date.now() } = {}) {
   const data = {};
   for (const name of DATA_STORES) data[name] = await db.getAll(name);
   return { type: BACKUP_TYPE, format: BACKUP_FORMAT, schemaVersion: SCHEMA_VERSION, appVersion, exportedAt: new Date(now).toISOString(), data };

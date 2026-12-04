@@ -2,6 +2,16 @@
 
 const releaseHistory = [
   [
+    "0.7.1",
+    [
+      "Botão Voltar mais seguro: se a tela não responder, o app vai para o fundo em vez de ficar parado.",
+      "Restaurar backup, backup automático e abrir ficha recebida avisam quando algo dá errado, em vez de ficar esperando.",
+      "Lembretes não esperam mais por arquivos lentos para serem reagendados.",
+      "Nomes de arquivo em maiúsculas e minúsculas não dependem mais do idioma do celular.",
+      "Mais proteção para as telas internas do app."
+    ]
+  ],
+  [
     "0.7.0",
     [
       "Treino ativo que guia série a série, com bi-set, tri-set e circuito, descanso por exercício, RPE, nota por série e calculadora de anilhas.",
