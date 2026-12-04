@@ -1,0 +1,69 @@
+name: Release APK
+
+# Compila o APK e publica a release. Roda ao empurrar uma tag vX.Y.Z
+# ou manualmente (Actions > Release APK > Run workflow).
+# O APK usa a assinatura debug (o projeto nao tem keystore no repositorio).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Commit, branch ou tag a compilar'
+        required: true
+        default: 'main'
+      tag:
+        description: 'Tag da release (ex.: v0.5.1)'
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  BUILD_REF: ${{ github.event.inputs.ref || github.ref }}
+  RELEASE_TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      # O runner ubuntu-latest ja traz o Android SDK em $ANDROID_HOME.
+      - name: Instalar plataforma e build-tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Compilar APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Preparar APK e notas
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          cp app/build/outputs/apk/debug/app-debug.apk "GymOrganizer-${VERSION}.apk"
+          cat > notes.md <<EOF
+          ## Gym Organizer ${VERSION}
+
+          **Android 8.0 ou superior.** Baixe \`GymOrganizer-${VERSION}.apk\` em **Assets**.
+
+          [Histórico de versões](https://github.com/${{ github.repository }}/blob/${RELEASE_TAG}/CHANGELOG.md) · [Créditos e licenças](https://github.com/${{ github.repository }}/blob/${RELEASE_TAG}/docs/credits.md)
+          EOF
+
+      - name: Publicar release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${RELEASE_TAG#v}"
+          TARGET="$(git rev-parse HEAD)"
+          gh release create "$RELEASE_TAG" "GymOrganizer-${VERSION}.apk" \
+            --target "$TARGET" \
+            --title "Gym Organizer ${VERSION}" \
+            --notes-file notes.md
