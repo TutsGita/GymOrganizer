@@ -64,7 +64,7 @@ final class PlanPdf {
                 String group = exercise.optString("group", "");
                 if (y + 43 > HEIGHT - MARGIN) nextPage();
                 if (!group.isEmpty() && !group.equals(previousGroup)) {
-                    block(group.toUpperCase() + "  ·  alterne as séries; descanso no fim da rodada", 10, true, ACCENT, 3);
+                    block(group.toUpperCase(java.util.Locale.ROOT) + "  ·  alterne as séries; descanso no fim da rodada", 10, true, ACCENT, 3);
                 }
                 previousGroup = group;
                 String reps = exercise.optString("repsText", "");

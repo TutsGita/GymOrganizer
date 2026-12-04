@@ -17,7 +17,7 @@ describe("backup (formato atual)", () => {
     expect(backup).toMatchObject({ type: "gym-organizer-backup", format: 4, schemaVersion: 4 });
 
     const parsed = parseBackup(JSON.stringify(backup));
-    expect(parsed.source).toBe("v3");
+    expect(parsed.source).toBe("v4");
     const target = await freshDb();
     await importBackup(target, parsed.stores);
     const again = await exportBackup(target, { now: 0 });

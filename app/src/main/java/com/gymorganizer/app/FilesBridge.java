@@ -139,7 +139,7 @@ final class FilesBridge {
             try {
                 writeToFolder(name, bytes, limit);
                 dispatch("gymautobackup", detail("ok", true, "name", name));
-            } catch (IOException | SecurityException | IllegalArgumentException | IllegalStateException failure) {
+            } catch (IOException | RuntimeException failure) {
                 String message = failure instanceof NoFolder ? failure.getMessage() : "Não foi possível gravar o backup na pasta.";
                 dispatch("gymautobackup", detail("ok", false, "error", message));
             }
@@ -244,7 +244,7 @@ final class FilesBridge {
         if (!trusted.getAsBoolean() || text == null || text.length() > MAX_TEXT) return false;
         String name = filename == null ? "" : filename.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
         if (name.length() > 100) name = name.substring(0, 100);
-        String title = name.isEmpty() ? "gym-organizer.csv" : (name.toLowerCase().endsWith(".csv") ? name : name + ".csv");
+        String title = name.isEmpty() ? "gym-organizer.csv" : (name.toLowerCase(java.util.Locale.ROOT).endsWith(".csv") ? name : name + ".csv");
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
         activity.runOnUiThread(() -> {
             if (!alive()) return;
@@ -353,7 +353,7 @@ final class FilesBridge {
                     buffer.write(chunk, 0, read);
                 }
                 text = buffer.toString("UTF-8");
-            } catch (IOException | SecurityException | IllegalArgumentException failure) {
+            } catch (IOException | RuntimeException failure) {
                 rejectShared("Não foi possível ler o arquivo.");
                 return;
             }

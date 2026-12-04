@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 0.7.1
+
+Versão de correções, sem mudança de dados nem de esquema.
+
+- **Voltar**: se a tela não responder, o app vai para o fundo em vez de ficar parado.
+- **Erros avisados**: restaurar backup, backup automático em pasta e abrir ficha recebida avisam a tela quando algo falha, em vez de ficar esperando.
+- **Lembretes** passam por uma fila própria e não esperam por arquivos lentos.
+- **Idioma do celular**: nomes de arquivo e PDF não dependem mais dele (maiúsculas e minúsculas).
+- **Segurança**: o filtro das páginas internas recusa caminhos codificados e barra invertida.
+- **Interno**: testes da interface atualizados para o esquema v4 e testes novos no Android.
+
 ## 0.7.0
 
 Inclui tudo o que foi feito na 0.6 (aba Saúde, treinador offline, nova identidade), que não teve APK publicado.

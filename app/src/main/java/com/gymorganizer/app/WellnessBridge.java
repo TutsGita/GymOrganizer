@@ -35,7 +35,7 @@ import java.util.function.BooleanSupplier;
 import javax.net.ssl.HttpsURLConnection;
 
 final class WellnessBridge {
-    private static final String USER_AGENT = "GymOrganizer/0.6.0 (https://github.com/TutsGita/GymOrganizer)";
+    private static volatile String USER_AGENT = "GymOrganizer (https://github.com/TutsGita/GymOrganizer)";
     private static final int MAX_RESPONSE = 360_000;
     private static final long MAX_VIDEO = 64L * 1024 * 1024;
     private static final long VIDEO_BUDGET = 128L * 1024 * 1024;
@@ -56,6 +56,10 @@ final class WellnessBridge {
         this.web = web;
         this.trusted = trusted;
         videos = new File(activity.getFilesDir(), "saved-exercise-videos");
+        try {
+            String version = activity.getPackageManager().getPackageInfo(activity.getPackageName(), 0).versionName;
+            if (version != null) USER_AGENT = "GymOrganizer/" + version + " (https://github.com/TutsGita/GymOrganizer)";
+        } catch (android.content.pm.PackageManager.NameNotFoundException ignored) { }
     }
 
     @JavascriptInterface
