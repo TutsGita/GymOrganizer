@@ -1,0 +1,4 @@
+/* Busca (frente B, 0.7): estado vazio com saídas. */
+.pal-empty { display:flex; flex-direction:column; gap:var(--s2); padding:var(--s4); }
+.pal-empty p { margin:0; }
+.pal-acts { display:flex; flex-wrap:wrap; gap:var(--s2); margin-top:var(--s2); }

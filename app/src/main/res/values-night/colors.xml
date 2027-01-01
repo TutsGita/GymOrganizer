@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tokens do Gym Organizer usados nos widgets: tema escuro (DESIGN.md, :root). -->
+    <color name="widget_background">#0C1016</color>
+    <color name="widget_surface">#151B24</color>
+    <color name="widget_track">#202835</color>
+    <color name="widget_text">#EEF3F8</color>
+    <color name="widget_text_secondary">#9FADBD</color>
+    <color name="widget_accent">#4AA3FF</color>
+    <color name="widget_health">#5EEAD4</color>
+</resources>

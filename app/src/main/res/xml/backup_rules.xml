@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backup automático do Android (API 23 a 30): somente os dados do app salvos no WebView.
+     Android 9 a 11: na nuvem só com criptografia no aparelho (bloqueio de tela); na transferência
+     direta entre aparelhos, sempre. -->
+<full-backup-content>
+    <include domain="root" path="app_webview/Default/Local Storage" requireFlags="clientSideEncryption" />
+    <include domain="root" path="app_webview/Default/Local Storage" requireFlags="deviceToDeviceTransfer" />
+    <!-- Fotos de progresso (frente C2, files/photos/): ficam só no aparelho. Não entram porque só o Local Storage
+         é incluído; um <exclude> fora de um caminho incluído é recusado pelo lint (FullBackupContent). -->
+</full-backup-content>

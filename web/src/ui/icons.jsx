@@ -1,0 +1,53 @@
+// Ícones de linha, grade de 24 px, traço 1,75 (estilo Lucide).
+const P = {
+  home: <><path d="M3 10.5 12 3l9 7.5" /><path d="M5 9.5V20h14V9.5" /><path d="M10 20v-6h4v6" /></>,
+  dumbbell: <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" />,
+  calendar: <><rect x="3.5" y="5" width="17" height="15.5" rx="2" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
+  user: <><circle cx="12" cy="8" r="4" /><path d="M4 20.5c1.5-3.8 4.5-5.5 8-5.5s6.5 1.7 8 5.5" /></>,
+  search: <><circle cx="11" cy="11" r="6.5" /><path d="m20 20-4.2-4.2" /></>,
+  back: <path d="m15 5-7 7 7 7" />, right: <path d="m9 5 7 7-7 7" />, down: <path d="m5 9 7 7 7-7" />, up: <path d="m5 15 7-7 7 7" />,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />, plus: <path d="M12 5v14M5 12h14" />, x: <path d="M6 6l12 12M18 6 6 18" />,
+  more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
+  play: <path d="M7 4.5v15l12-7.5z" />,
+  share: <><circle cx="18" cy="5.5" r="2.5" /><circle cx="6" cy="12" r="2.5" /><circle cx="18" cy="18.5" r="2.5" /><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" /></>,
+  trophy: <><path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 20.5h7M10 17h4v3.5h-4z" /></>,
+  timer: <><circle cx="12" cy="13.5" r="7" /><path d="M12 10v3.5l2 2M10 3h4" /></>,
+  scale: <><rect x="3.5" y="3.5" width="17" height="17" rx="3" /><path d="M8 9a5 5 0 0 1 8 0l-3 2.5" /></>,
+  drop: <path d="M12 3.5s6 6.4 6 10.5a6 6 0 0 1-12 0c0-4.1 6-10.5 6-10.5z" />,
+  note: <><path d="M6 3.5h9l3.5 3.5v13.5H6z" /><path d="M9 11h6M9 15h6M9 7h3" /></>,
+  trash: <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13" />, edit: <path d="M14.5 5.5 18.5 9.5 8.5 19.5H4.5v-4z" />,
+  copy: <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V4.5H4.5V16H8" /></>,
+  folder: <path d="M3.5 6.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v8.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" />,
+  list: <path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01" />,
+  flame: <path d="M12 21a6 6 0 0 0 6-6c0-4-3-6-4-9-1 2-2 3-3.5 3.5C9 8 8.5 6.5 9 5c-2.5 2-3 6-3 10a6 6 0 0 0 6 6z" />,
+  swap: <path d="M7 4 3.5 7.5 7 11M3.5 7.5h13M17 13l3.5 3.5L17 20M20.5 16.5h-13" />,
+  min: <path d="m6 9 6 6 6-6" />,
+  video: <><rect x="3.5" y="6" width="12.5" height="12" rx="2" /><path d="m16 10.5 4.5-3v9l-4.5-3" /></>,
+  clip: <><rect x="3.5" y="4.5" width="17" height="15" rx="3" /><path d="M10 9v6l5-3z" /></>,
+  sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" /></>,
+  download: <path d="M12 4v11M7 10.5l5 5 5-5M4.5 19.5h15" />, upload: <path d="M12 16V5M7 9.5l5-5 5 5M4.5 19.5h15" />,
+  run: <><circle cx="14" cy="4.5" r="1.8" /><path d="M8 21l3-6 3 2v4M6 12l3-3.5 4 1.5 2.5 3.5H19" /></>,
+  food: <path d="M7 3v8a2 2 0 0 0 2 2v8M7 3v5M11 3v5M17 3c-2 2-2.5 5-2.5 8H18V21" />,
+  bolt: <path d="M13 3 5 13.5h6L10 21l8-10.5h-6z" />,
+  info: <><circle cx="12" cy="12" r="8.5" /><path d="M12 11v5M12 8h.01" /></>,
+  refresh: <path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4h-4" />,
+  layers: <path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8zM3.5 12.5 12 17l8.5-4.5M3.5 16.5 12 21l8.5-4.5" />,
+  // 0.6: saúde, sono, treinador, periodização
+  pill: <><rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-45 12 12)" /><path d="m9.5 9.5 5 5" /></>,
+  moon: <path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10z" />,
+  heart: <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.3 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z" />,
+  pulse: <path d="M3 12h4l2-5 4 10 2-5h6" />,
+  spark: <path d="M12 3.5c.6 4 1.9 5.9 5.5 6.5-3.6.6-4.9 2.5-5.5 6.5-.6-4-1.9-5.9-5.5-6.5 3.6-.6 4.9-2.5 5.5-6.5zM18.5 15.5c.3 1.6.9 2.2 2 2.5-1.1.3-1.7.9-2 2.5-.3-1.6-.9-2.2-2-2.5 1.1-.3 1.7-.9 2-2.5z" />,
+  cycle: <><path d="M20 12a8 8 0 0 1-13.7 5.6M4 12a8 8 0 0 1 13.7-5.6" /><path d="M17.5 3v3.8h-3.8M6.5 21v-3.8h3.8" /></>,
+  bell: <><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" /><path d="M10 20.5a2 2 0 0 0 4 0" /></>,
+  battery: <><rect x="3" y="7.5" width="16" height="9" rx="2" /><path d="M21 10.5v3M6 10.5v3M9 10.5v3" /></>,
+  shield: <path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6z" />,
+  watch: <><rect x="6.5" y="6.5" width="11" height="11" rx="3" /><path d="M9 6.5 9.5 3h5l.5 3.5M9 17.5l.5 3.5h5l.5-3.5M12 9.5V12l1.5 1.5" /></>,
+  chart: <path d="M4 19.5h16M7 16v-4M11.5 16V8M16 16v-6" />,
+  alert: <><path d="M12 4 21 19.5H3z" /><path d="M12 10v4.5M12 17h.01" /></>,
+  minus: <path d="M5 12h14" />
+};
+
+export function Icon({ name, size = 20, class: cls = "" }) {
+  return <svg class={`ic ${cls}`} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{P[name]}</svg>;
+}

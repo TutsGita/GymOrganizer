@@ -1,0 +1,16 @@
+/* Frente E (0.7): Health Connect. Verde-água (--health), como o resto da Saúde. */
+.hc-lead { margin:0 0 var(--s4); }
+.hc-view .notice { margin-top:var(--s4); }
+.hc-view .notice .ghost { min-height:44px; }
+.hc-profile { margin-top:var(--s3); }
+.hc-type { display:flex; align-items:center; gap:var(--s3); }
+.hc-type .body { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.hc-sync { display:flex; flex-direction:column; gap:var(--s3); }
+.hc-sync p { margin:0; }
+.hc-view .section > .ghost { margin-top:var(--s2); min-height:44px; }
+
+.hc-card { display:flex; flex-direction:column; gap:var(--s2); width:100%; text-align:left; color:inherit; font:inherit; cursor:pointer; margin-top:var(--s6); }
+.hc-card-head { display:flex; align-items:center; justify-content:space-between; }
+.hc-card-stats { display:grid; grid-template-columns:repeat(auto-fit, minmax(120px, 1fr)); gap:var(--s3); }
+.hc-card-stats > span { display:flex; flex-direction:column; gap:2px; }
+.hc-card-stats strong { font-size:var(--fs-heading); font-weight:600; }

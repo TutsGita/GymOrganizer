@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Base escura (Material do sistema, sem AndroidX). values-notnight troca para a clara: assim
+         isLightTheme acompanha o modo do sistema e o WebView informa prefers-color-scheme certo
+         para o tema "Sistema" da interface. -->
+    <style name="Base.Gym" parent="@android:style/Theme.Material.NoActionBar" />
+
+    <!-- Tema da MainActivity: fundo da marca já na abertura, sem flash branco antes do WebView pintar. -->
+    <style name="Theme.Gym" parent="Base.Gym">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+</resources>

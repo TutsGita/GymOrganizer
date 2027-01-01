@@ -1,0 +1,66 @@
+{
+  "plans": [
+    { "id": "ficha-1700000000000-a1b2c3", "name": "Treino A", "note": "Peito e tríceps",
+      "exercises": [
+        { "id": "Barbell_Bench_Press_-_Medium_Grip", "sets": 4, "reps": 10, "weight": 60 },
+        { "id": "Triceps_Pushdown", "sets": 3, "reps": 12, "weight": 25 }
+      ] },
+    { "id": "ficha-1700000100000-d4e5f6", "name": "Treino B", "note": "",
+      "exercises": [
+        { "id": "Barbell_Squat", "sets": 4, "reps": 8, "weight": 80 },
+        { "id": "Leg_Press", "sets": 3, "reps": 12, "weight": 150 }
+      ] }
+  ],
+  "history": [
+    { "name": "Treino B", "profileId": "scale-1700000200000-x9y8z7", "started": 1764300000000, "ended": 1764303600000,
+      "program": null, "seconds": 3600, "sets": 7, "total": 7, "exerciseTotal": 2,
+      "records": [
+        { "id": "Barbell_Squat", "name": "Agachamento com barra", "method": "normal", "note": "",
+          "primaryMuscles": ["quadriceps"], "sets": [ { "number": 1, "weight": 40, "reps": 10 }, { "number": 2, "weight": 40, "reps": 10 } ] },
+        { "id": "Leg_Press", "name": "Leg press", "method": "drop", "note": "",
+          "primaryMuscles": ["quadriceps"], "sets": [ { "number": 1, "weight": 100, "reps": 12 } ] }
+      ] },
+    { "name": "Treino A", "profileId": "personal", "started": 1764200000000, "ended": 1764203000000,
+      "program": { "id": "plano-1700000300000-p1", "slot": 0 }, "seconds": 3000, "sets": 6, "total": 7, "exerciseTotal": 2,
+      "records": [
+        { "id": "Barbell_Bench_Press_-_Medium_Grip", "name": "Supino reto com barra", "method": "normal", "note": "Subiu fácil",
+          "primaryMuscles": ["chest"], "sets": [ { "number": 1, "weight": 60, "reps": 10 }, { "number": 2, "weight": 60, "reps": 9 }, { "number": 3, "weight": 62.5, "reps": 8 } ] },
+        { "id": "Triceps_Pushdown", "name": "Tríceps na polia", "method": "normal", "note": "",
+          "primaryMuscles": ["triceps"], "sets": [ { "number": 1, "weight": 25, "reps": 12 }, { "number": 2, "weight": 25, "reps": 12 }, { "number": 3, "weight": 25, "reps": 10 } ] }
+      ] },
+    { "name": "Treino A", "started": 1763000000000, "ended": 1763002400000, "seconds": 2400, "sets": 2, "total": 7, "exerciseTotal": 2,
+      "records": [
+        { "id": "Barbell_Bench_Press_-_Medium_Grip", "name": "Supino reto com barra", "method": "normal", "note": "",
+          "primaryMuscles": ["chest"], "sets": [ { "number": 1, "weight": 55, "reps": 10 }, { "number": 2, "weight": 55, "reps": 10 } ] }
+      ] }
+  ],
+  "active": { "plan": { "id": "ficha-1700000000000-a1b2c3", "name": "Treino A", "note": "", "exercises": [ { "id": "Triceps_Pushdown", "sets": 3, "reps": 12, "weight": 25 } ] },
+    "profileId": "personal", "program": null, "mode": "guided", "rest": 90, "started": 1764310000000, "restUntil": 0, "checked": [[true, false, false]] },
+  "rest": 90,
+  "programs": [
+    { "id": "plano-1700000300000-p1", "name": "Hipertrofia AB", "mode": "sequence",
+      "slots": ["ficha-1700000000000-a1b2c3", "ficha-1700000100000-d4e5f6"], "next": 1 }
+  ],
+  "custom": [
+    { "id": "custom-1700000400000-c1", "name": "Remada no banco inclinado", "primaryMuscles": ["middle back"], "secondaryMuscles": ["biceps"], "images": [], "custom": true }
+  ],
+  "scaleProfiles": {
+    "personal": {
+      "name": "Pessoa A", "height": 178, "age": 31, "sex": "male",
+      "weights": { "2026-11-20": 82.4, "2026-11-27": 81.9 },
+      "impedance": { "2026-11-27": 512 },
+      "wellness": { "waterGoal": 2500, "water": { "2026-11-27": 1750 }, "food": { "2026-11-27": [ { "name": "Arroz", "grams": 150, "energy": 192 } ] } },
+      "outdoorActivities": [ { "id": "atividade-1", "sport": "Run", "start": "2026-11-25T07:00", "minutes": 30, "km": 5.2, "note": "" } ],
+      "trainingHabits": { "weeklyGoal": 4 },
+      "xp": 1240
+    },
+    "scale-1700000200000-x9y8z7": {
+      "name": "Pessoa B", "height": 165, "age": 29, "sex": "female",
+      "weights": { "2026-11-26": 61.2 },
+      "impedance": {},
+      "outdoorActivities": []
+    }
+  },
+  "scaleProfileId": "personal",
+  "experimentalFlag": true
+}

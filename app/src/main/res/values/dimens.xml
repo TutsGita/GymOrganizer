@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Raio dos widgets; no Android 12+ segue o raio do sistema (values-v31). -->
+    <dimen name="widget_radius">24dp</dimen>
+</resources>
