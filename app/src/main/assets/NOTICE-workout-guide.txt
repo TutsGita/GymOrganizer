@@ -1,0 +1,9 @@
+Desenhos dos exercícios (pasta drawings/)
+
+Obra original: Workout Guide, de Bryl Lim, https://github.com/bryllim/workout-guide
+Baseada no Everkinetic.
+Licença: Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional (CC BY-SA 4.0)
+https://creativecommons.org/licenses/by-sa/4.0/
+
+Mudanças: dois dos três quadros de cada desenho, reenquadrados, com o traço simplificado e recolorido.
+Os desenhos adaptados seguem na mesma licença.

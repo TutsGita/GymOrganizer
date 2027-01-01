@@ -16,6 +16,7 @@ import { refreshClock, sessionCount } from "../coach/state.js";
 import { nextWorkout } from "../home/next.js";
 import { maybeWelcome } from "../home/start.jsx";
 import { CoachMini, NextCard, WeekStrip } from "./next-card.jsx";
+import { EvolutionCard } from "./evolution-card.jsx";
 import "./train.css";
 
 export const planMuscles = (plan) => {
@@ -67,13 +68,15 @@ export function TrainScreen() {
   const today = localDate(now);
   const weight = myMeasurements.value.find((m) => m.date === today && m.weight);
   const live = activeWorkout.value;
+  const next = nextWorkout();
   return (
     <div class="view">
       <TopBar root title="Treinar" />
       <WeekStrip sessions={sessions} now={now} goal={goal} />
       {live
         ? <button class="btn primary wide" type="button" onClick={() => { workoutOpen.value = true; }}><Icon name="play" /> Retomar {live.plan.name}</button>
-        : <NextCard next={nextWorkout()} sessions={sessions} now={now} />}
+        : <NextCard next={next} sessions={sessions} now={now} />}
+      <EvolutionCard sessions={sessions} now={now} prefer={next?.plan?.exercises.map((e) => e.id)} />
       <OpenDoses />
 
       <Section label="Rotinas" end={<button class="ghost" type="button" onClick={() => open("program-edit", {})}><Icon name="plus" /> Nova rotina</button>}>

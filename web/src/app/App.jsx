@@ -10,6 +10,7 @@ import { PlanPage } from "../features/train/plan.jsx";
 import { PlanEditor, ProgramEditor } from "../features/train/edit.jsx";
 import { CustomExercise, LibraryScreen } from "../features/train/library.jsx";
 import { LiveBar, WorkoutScreen } from "../features/workout/screen.jsx";
+import { WorkoutDone } from "../features/workout/done.jsx";
 import { SessionEditor } from "../features/workout/edit-session.jsx"; // frente A1
 import { ExercisePage } from "../features/exercise/screen.jsx";
 import { DayPage, SessionPage } from "../features/history/screen.jsx";
@@ -30,7 +31,7 @@ import { SettingsPage } from "../features/profile/settings.jsx"; // frente B
 const PAGES = {
   train: TrainScreen, library: LibraryScreen, progress: ProgressScreen, health: HealthScreen, profile: ProfileScreen,
   plan: PlanPage, "plan-edit": PlanEditor, "program-edit": ProgramEditor, "custom-exercise": CustomExercise,
-  exercise: ExercisePage, session: SessionPage, day: DayPage,
+  exercise: ExercisePage, session: SessionPage, "workout-done": WorkoutDone, day: DayPage,
   "reminder-edit": ReminderEditor, "sleep-edit": SleepEditor, report: ReportPage,
   settings: SettingsPage, // frente B
   "session-edit": SessionEditor, // frente A1: editar sessão salva / registrar treino passado
@@ -133,7 +134,7 @@ export function App() {
           leaveLabel={page.name === TABS[0] ? "Ir para Exercícios" : "Ir para Treinar"}><Page {...page} /></ErrorGuard>
       </main>
       <LiveBar />
-      <nav class="tabbar" aria-label="Navegação principal">
+      {page.name !== "workout-done" && <nav class="tabbar" aria-label="Navegação principal">
         {TABS.map((key) => {
           const [label, icon, tone] = TAB_INFO[key];
           return (
@@ -142,7 +143,7 @@ export function App() {
             </button>
           );
         })}
-      </nav>
+      </nav>}
       {workoutOpen.value && (
         <ErrorGuard overlay onLeave={() => { workoutOpen.value = false; }} leaveLabel="Minimizar treino"><WorkoutScreen /></ErrorGuard>
       )}

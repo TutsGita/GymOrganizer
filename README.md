@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/previews/capa.png" alt="Gym Organizer: seu treino no celular, sem conta e sem internet. Três telas do app: Treinar, treino em andamento e Progresso." width="100%">
+  <img src="docs/previews/capa.png" alt="Gym Organizer: seu treino no celular, sem conta e sem internet. Três telas do app: Treinar, treino em andamento e treino completo." width="100%">
 </p>
 
 <p align="center">
@@ -24,13 +24,14 @@
 ## O que tem dentro
 
 **Treinar**
-- Rotinas em sequência (A/B/C) ou por dia da semana, com o próximo treino na tela inicial
+- Rotinas em sequência (A/B/C) ou por dia da semana, com o próximo treino e a sua evolução na tela inicial
 - Aquecimento, drop, falha, bi-set e circuito; esforço (RPE) e nota por série
+- Fim de treino com um bloco por série, recordes e comparação com a última vez
 - Descanso por exercício, calculadora de anilhas, quilos ou libras
 - Modelos prontos, ficha em PDF e envio de ficha para outra pessoa
 
 **Exercícios**
-- 1.298 exercícios com nomes em português de academia, 161 deles com vídeo dentro do app
+- 1.298 exercícios com nomes em português de academia, 161 deles com vídeo dentro do app e outros 166 com desenho do movimento
 - Busca por nome, músculo ou equipamento, que entende erro de digitação
 - Exercícios criados por você
 
@@ -44,11 +45,12 @@
 - Leitura de passos, sono, peso e frequência cardíaca pelo Health Connect (Android 14 ou superior)
 
 <p align="center">
-  <img src="docs/previews/treinar.png" alt="Aba Treinar com a semana e o próximo treino" width="19%">
-  <img src="docs/previews/exercicios.png" alt="Lista de exercícios com miniaturas" width="19%">
-  <img src="docs/previews/recuperacao.png" alt="Mapa de recuperação muscular" width="19%">
-  <img src="docs/previews/saude.png" alt="Aba Saúde com doses e água do dia" width="19%">
-  <img src="docs/previews/claro.png" alt="Tema claro" width="19%">
+  <img src="docs/previews/treinar.png" alt="Aba Treinar com a semana e o próximo treino" width="16%">
+  <img src="docs/previews/fim.png" alt="Treino completo, com um bloco por série, recorde e comparação com a última vez" width="16%">
+  <img src="docs/previews/exercicios.png" alt="Lista de exercícios com miniaturas" width="16%">
+  <img src="docs/previews/recuperacao.png" alt="Mapa de recuperação muscular" width="16%">
+  <img src="docs/previews/saude.png" alt="Aba Saúde com doses e água do dia" width="16%">
+  <img src="docs/previews/claro.png" alt="Tema claro" width="16%">
 </p>
 
 ## Instalar

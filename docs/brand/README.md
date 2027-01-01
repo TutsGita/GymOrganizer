@@ -98,9 +98,9 @@ Use `textFaint` só para metadados e texto desabilitado; sobre `surface3` ele n�
 
 ## Tipografia
 
-- **Família:** [Inter](https://rsms.me/inter/), licença SIL OFL.
+- **Família da marca:** [Inter](https://rsms.me/inter/), licença SIL OFL.
 - **Wordmark:** Inter SemiBold (600), tracking de −1 % e G com esporão (recurso `cv10`), que ecoa a haste do G de blocos. Está convertido em contornos dentro dos SVG, então não depende da fonte instalada. Não redigite o nome em outra fonte.
-- **Interface:** 400 para texto, 500 para rótulos e botões e 600 para títulos. Nada de 700 ou mais. Tamanhos: 16 px de corpo, 14 px secundário e 12 px só para metadados.
+- **Interface:** [Archivo](https://github.com/Omnibus-Type/Archivo), licença SIL OFL: 400 para texto, 500 para rótulos e botões e 600 para títulos. Archivo Expanded 700 só em título de aba e número de destaque. Tamanhos: 16 px de corpo, 14 px secundário e 12 px só para metadados.
 
 ## Área de respiro
 

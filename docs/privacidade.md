@@ -14,6 +14,7 @@ Nesses pedidos vai apenas o que é necessário para a busca, sem nome, perfil ou
 
 **Permissões e para que servem**
 - *Notificações*: avisar a hora de beber água, tomar remédio ou suplemento e do descanso entre séries.
+- *Vibrar*: sinal curto ao concluir uma série e no fim do descanso. Desliga em Perfil → Ajustes.
 - *Bluetooth (e localização, só em Android 11 ou anterior)*: conectar à sua balança de bioimpedância. Nenhuma localização é lida ou guardada.
 - *Câmera, quando você escolhe ler um código*: lido pelo leitor de códigos do Google Play Services, sem salvar imagens. O Google pode receber métricas de uso e desempenho desse leitor.
 - *Alarmes e lembretes (opcional)*: avisar no minuto exato. Sem ela, os avisos podem atrasar um pouco.

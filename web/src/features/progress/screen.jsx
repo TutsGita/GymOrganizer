@@ -9,8 +9,7 @@ import { duration, relativeDay, shortDate, startOfWeek } from "../../core/dates.
 import { formatKg, num0, plural } from "../../core/numbers.js";
 import { catalogVersion, exerciseName, exercisePhoto, getExercise } from "../../catalog/catalog.js";
 import { RECORD_LABELS, exerciseTimeline, recordsBroken, round1, sessionVolume } from "../../domain/records.js";
-import { heatmap, sessionTime, sortDesc, weekStreak, weeklyVolume } from "../../domain/stats.js";
-import { monthReport } from "../../domain/report.js";
+import { heatmap, sessionTime, sortDesc, weekStreak, weeklyVolume, lastDays } from "../../domain/stats.js";
 import { activityTime, myActivities } from "../activities/logic.js";
 import { BodyPage } from "../body/screen.jsx";
 import { PhotosPage } from "../body/photos.jsx";
@@ -69,8 +68,7 @@ function LastWorkouts({ sessions, now }) {
 
 function Summary({ now }) {
   const sessions = mySessions.value;
-  const today = new Date(now);
-  const month = monthReport({ sessions }, { year: today.getFullYear(), month: today.getMonth() + 1 });
+  const recent = lastDays(sessions, { now });
   const map = heatmap([...sessions, ...myActivities.value.map((a) => ({ ended: activityTime(a) }))], { weeks: 16 });
   const weeks = weeklyVolume(sessions, { weeks: 8, now }).map((w) => ({ y: w.volume, label: shortDate(w.from).split(" ")[0], tip: `semana de ${shortDate(w.from)}` }));
   const lifts = bestLifts(sessions);
@@ -78,8 +76,8 @@ function Summary({ now }) {
   return (
     <>
       <Stats items={[
-        ["Treinos no mês", num0(month.sessions), month.previous.sessions ? `${month.previous.sessions} no anterior` : undefined],
-        ["Volume", `${num0(month.volume)} kg`, "no mês"],
+        ["Treinos", num0(recent.sessions), "em 30 dias"],
+        ["Volume", `${num0(recent.volume)} kg`, "em 30 dias"],
         ["Sequência", `${weekStreak(sessions, now)} sem.`]
       ]} />
       <MuscleMapCard sessions={sessions} profileId={activeProfileId.value} lookup={getExercise} now={now} />

@@ -194,6 +194,6 @@ export function planFatigue(plan, recoveryList, { lookup, states = ["fadigada"] 
   const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} e ${names.at(-1)}` : names[0];
   return {
     muscles: tired,
-    text: `${list[0].toUpperCase()}${list.slice(1)} ${tired.length > 1 ? "ainda estão fadigados" : "ainda está fadigado"}. Treine com cargas um pouco menores ou escolha outra ficha hoje.`
+    text: `${list[0].toUpperCase()}${list.slice(1)} ainda com fadiga. Treine com cargas um pouco menores ou escolha outra ficha hoje.`
   };
 }

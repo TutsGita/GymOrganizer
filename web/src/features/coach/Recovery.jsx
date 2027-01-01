@@ -11,8 +11,8 @@ import { capitalize, lastTrainedText, readyText, recoveryLevels } from "./logic.
 import { clock, recovery, refreshClock, sessionCount } from "./state.js";
 import "./coach.css";
 
-// Rótulos no masculino ("grupo"), para combinar com "pronto em X h".
-export const STATE_LABELS = { fresca: "Pronto para treinar", recuperando: "Recuperando", fadigada: "Fadigado" };
+// Rótulos no masculino ("grupo"), para combinar com "sem fadiga em X h".
+export const STATE_LABELS = { fresca: "Sem fadiga", recuperando: "Recuperando", fadigada: "Fadigado" };
 export const ESTIMATE_NOTE = "Estimativa baseada no volume e no tempo desde o treino.";
 
 function Bar({ item }) {
@@ -22,7 +22,7 @@ function Bar({ item }) {
 function Legend() {
   return (
     <div class="co-legend small muted" aria-hidden="true">
-      <span><i style="background:var(--heat-1)" />Pronto</span>
+      <span><i style="background:var(--heat-1)" />Sem fadiga</span>
       <span><i style="background:var(--heat-2)" />Recuperando</span>
       <span><i style="background:var(--heat-3)" />Fadigado</span>
     </div>
@@ -35,7 +35,7 @@ function NoSessions() {
     <div class="empty co-empty health">
       <Icon name="battery" />
       <h2>Treine para ver a recuperação de cada músculo</h2>
-      <p class="small">Depois do primeiro treino, o app estima quanto cada grupo já recuperou e quando fica pronto de novo.</p>
+      <p class="small">Depois do primeiro treino, o app estima quanto cada grupo já recuperou e quando fica sem fadiga de novo.</p>
       {next?.plan
         ? <button type="button" class="btn primary" onClick={() => startNext(next)}><Icon name="play" /> Iniciar {next.plan.name}</button>
         : <button type="button" class="btn primary" onClick={() => openIn("train", myPlans.value.length ? "train" : "plan-edit", {})}>{myPlans.value.length ? "Escolher ficha" : "Criar ficha"}</button>}
@@ -52,7 +52,7 @@ export function RecoveryPage() {
   const pending = list.filter((i) => i.state !== "fresca");
   const summary = pending.length
     ? `${pending.length === 1 ? "1 grupo ainda recuperando" : `${pending.length} grupos ainda recuperando`}: ${pending.slice(0, 3).map((i) => i.name).join(", ")}`
-    : "Todos os grupos prontos para treinar";
+    : "Todos os grupos sem fadiga";
   return (
     <div class="view">
       <TopBar title="Recuperação" />
@@ -83,7 +83,7 @@ export function RecoveryPage() {
           <Section label="Como é calculado">
             <div class="card co-how">
               <p class="small muted">Cada série conta inteira para os músculos principais e pela metade para os secundários, e pesa mais quando foi perto do seu limite. Músculos grandes levam cerca de {W.grande} h para recuperar, ombros e trapézio {W["médio"]} h, bíceps e tríceps {W.pequeno} h, e antebraço, panturrilha e abdômen {W["rápido"]} h. Mais volume alonga esse tempo.</p>
-              <p class="small muted">Pronto = {RECOVERY_MODEL.readyAt}% ou mais. Sono, alimentação, idade e dor mudam a recuperação real: se algo doer, descanse.</p>
+              <p class="small muted">Sem fadiga = {RECOVERY_MODEL.readyAt}% ou mais. Sono, alimentação, idade e dor mudam a recuperação real: se algo doer, descanse.</p>
             </div>
           </Section>
         </>

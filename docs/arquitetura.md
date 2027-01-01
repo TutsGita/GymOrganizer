@@ -4,7 +4,7 @@ O app é uma tela Android (Java) que abre uma interface web guardada no próprio
 
 ```
 app/src/main/java/…       Android: WebView, arquivos, lembretes, widgets, balança, fotos, Health Connect
-app/src/main/assets/      catálogo de exercícios, miniaturas, vídeos e ui/ (interface já compilada)
+app/src/main/assets/      catálogo de exercícios, miniaturas, desenhos, vídeos e ui/ (interface já compilada)
 web/src/core              datas, números e texto
 web/src/data              IndexedDB, migrações e backup
 web/src/domain            regras de treino, saúde e progresso, sem tela
@@ -12,7 +12,7 @@ web/src/catalog           leitura e busca dos exercícios
 web/src/platform          única porta entre a interface e o Android
 web/src/features          telas
 web/src/ui                peças visuais e cores
-tools/                    scripts que preparam o catálogo e os vídeos
+tools/                    scripts que preparam o catálogo, os vídeos e os desenhos
 ```
 
 ## Regras

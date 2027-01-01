@@ -2,7 +2,8 @@ import { useEffect, useState } from "preact/hooks";
 import { Icon } from "./icons.jsx";
 import { back, open, paletteOpen } from "../app/router.js";
 import { activeProfile } from "../data/store.js";
-import { catalogVersion, exerciseClip, exercisePhoto } from "../catalog/catalog.js";
+import { catalogVersion, exerciseClip, exerciseDrawing, exercisePhoto, getExercise } from "../catalog/catalog.js";
+import { MuscleThumb } from "./MuscleThumb.jsx";
 
 // Avatar no topo das abas: abre o Perfil (trocar de perfil, ajustes, backup).
 function Avatar() {
@@ -48,11 +49,19 @@ export function Tile({ icon, tone = "" }) {
   return <span class={`tile ${tone}`}><Icon name={icon} /></span>;
 }
 
+// Foto, desenho do movimento, músculo trabalhado ou, sem nada disso, o haltere.
+function thumbImage(id) {
+  const photo = exercisePhoto(id);
+  if (photo) return <img class="thumb" src={photo} alt="" loading="lazy" />;
+  const drawing = exerciseDrawing(id);
+  if (drawing) return <img class="thumb drawing" src={drawing[0]} alt="" loading="lazy" />;
+  return <MuscleThumb muscles={getExercise(id)?.primaryMuscles} fallback={<Tile icon="dumbbell" />} />;
+}
+
 // `clip`: marca com um triângulo a miniatura de quem tem vídeo no app.
 export function Thumb({ id, clip = false }) {
   catalogVersion.value; // a foto chega depois do catálogo
-  const src = exercisePhoto(id);
-  const image = src ? <img class="thumb" src={src} alt="" loading="lazy" /> : <Tile icon="dumbbell" />;
+  const image = thumbImage(id);
   return clip && exerciseClip(id) ? <span class="thumb-clip">{image}<Icon name="play" size={12} /></span> : image;
 }
 

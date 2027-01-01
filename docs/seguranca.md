@@ -22,6 +22,7 @@ O app não tem conta, senha, servidor próprio nem chave de serviço. O que exis
 |---|---|
 | Internet | Busca de alimentos e código de barras |
 | Notificações, alarme exato, início do aparelho | Lembretes |
+| Vibrar | Resposta ao concluir uma série e no fim do descanso |
 | Bluetooth (e localização até o Android 11) | Balança |
 | Health Connect | Leitura de passos, sono, peso e frequência cardíaca, se você ligar |
 

@@ -7,7 +7,7 @@ export const PRIVACY = {
   items: [
     ["Sem coleta", "Não há conta, anúncios, análise de uso nem rastreamento. Seus registros não vão para nenhum servidor."],
     ["Internet só quando você pede", "Só na busca de alimentos (tabela TACO ou Open Food Facts). Vai apenas o termo buscado, sem nome, perfil ou dados de saúde. Links de vídeo e de versão nova abrem no navegador."],
-    ["Permissões", "Notificações para água, remédios, suplementos e descanso entre séries. Bluetooth só para a balança. Health Connect (Android 14+) só se você ligar, e só para ler sono, passos, peso e FC em repouso."],
+    ["Permissões", "Notificações para água, remédios, suplementos e descanso entre séries. Vibrar, ao concluir uma série e no fim do descanso. Bluetooth só para a balança. Health Connect (Android 14+) só se você ligar, e só para ler sono, passos, peso e FC em repouso."],
     ["Backup", "Você exporta o arquivo para onde quiser. O backup automático do Android pode guardar uma cópia na sua conta Google."],
     ["Saúde", "Estimativas, dicas e lembretes não substituem orientação de médico, nutricionista ou educador físico. O app não indica doses de medicamentos."]
   ],

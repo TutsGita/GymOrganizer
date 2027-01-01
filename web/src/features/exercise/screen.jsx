@@ -127,7 +127,7 @@ function HowTo({ item }) {
       {steps.length ? <ol class="steps">{steps.map((s, i) => <li key={i}>{s}</li>)}</ol> : <p class="small muted">Sem instruções para este exercício.</p>}
       {item?.machineTranslated && <p class="small faint">Instruções traduzidas automaticamente para português.</p>}
       {item?.credit && <p class="small faint">Texto: {item.credit.author} / wger · {item.credit.license}</p>}
-      {item?.imageCredits?.map((c, i) => <p key={i} class="small faint">{item.clip && i === 0 ? "Vídeo e imagem" : "Imagem"}: {c.author} · {c.license} · {c.edit}</p>)}
+      {item?.imageCredits?.map((c, i) => <p key={i} class="small faint">{item.clip && i === 0 ? "Vídeo e imagem" : item.drawing ? "Desenho" : "Imagem"}: {c.author} · {c.license} · {c.edit}</p>)}
     </>
   );
 }

@@ -25,6 +25,22 @@ export const REGION_GROUPS = {
   adductors: /^adductors-/, "hip flexors": /^hip-flexor-/, shins: /^tibialis-anterior-/
 };
 
+// Recorte da miniatura: vista (0 frente, 1 costas) e a altura onde o músculo aparece.
+const FOCUS = {
+  trunk: { muscles: ["chest", "shoulders", "biceps", "forearms", "abdominals", "obliques", "neck"], view: 0, top: 12 },
+  legs: { muscles: ["quadriceps", "adductors", "hip flexors", "shins"], view: 0, top: 42 },
+  back: { muscles: ["lats", "middle back", "traps", "triceps", "lower back"], view: 1, top: 12 },
+  rear: { muscles: ["glutes", "abductors", "hamstrings", "calves"], view: 1, top: 42 }
+};
+
+// O que a miniatura do exercício mostra quando não há foto nem desenho. null quando não se sabe o músculo.
+export function muscleFocus(muscles = []) {
+  const known = muscles.filter((muscle) => REGION_GROUPS[muscle]);
+  const area = Object.values(FOCUS).find((item) => item.muscles.includes(known[0]));
+  if (!area) return null;
+  return { view: area.view, viewBox: `${area.view ? 37 : 0} ${area.top} 35 35`, isOn: (region) => known.some((muscle) => REGION_GROUPS[muscle].test(region)) };
+}
+
 const sessionTime = (session) => session.ended ?? session.started ?? 0;
 
 // Soma as séries concluídas por grupo muscular nas sessões do perfil dentro do período.

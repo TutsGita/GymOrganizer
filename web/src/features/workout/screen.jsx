@@ -1,10 +1,11 @@
 // Treino em andamento (camada por cima das abas) e as peças de séries que o editor de sessão salva
 // (edit-session.jsx) reaproveita. `ctx` liga as peças ao estado:
-// { mode: "live" | "edit", unit, sessions, get(), apply(fn), infoOf(id), next, expanded, toggle(key), onDone(), announce(text) }
+// { mode: "live" | "edit", unit, sessions, get(), apply(fn), infoOf(id), next, expanded, toggle(key), onDone(saved, isRecord), announce(text) }
 // apply(fn) recebe o estado atual e devolve o próximo, para nunca gravar um estado velho.
 import { useEffect, useRef, useState } from "preact/hooks";
 import { activeWorkout, mySessions, settings } from "../../data/store.js";
 import { confirm, openSheet, toast, workoutOpen, openIn } from "../../app/router.js";
+import { feedbackOn, vibrate } from "../../app/feedback.js";
 import { discardWorkout, finishActive, saveWorkout, setNote } from "../../app/actions.js";
 import * as W from "../../domain/workout.js";
 import { Icon } from "../../ui/icons.jsx";
@@ -36,7 +37,6 @@ function useTick(active) {
   }, [active]);
 }
 
-const vibrate = (pattern) => { try { navigator.vibrate?.(pattern); } catch { /* sem vibração */ } };
 const reducedMotion = () => { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch { return false; } };
 
 // Rola até a série destacada como próxima (depois que a gravação redesenha a tela).
@@ -147,6 +147,7 @@ function SetRow({ state, index, set, previous, hintFrom, ctx, best, isNext, info
   const kind = entry.kind && entry.kind !== "normal" ? entry.kind : null;
   const label = setLabel(state.log[index].sets, set);
   const record = done && beatsBest(entry, best);
+  const [filled, setFilled] = useState(false); // só a série concluída agora anima, não as que já estavam feitas
   const plates = useLongPress(() => openSheet(() => <PlateSheet initial={Number(entry.weight ?? hint.weight) || 0} />, "Calculadora de anilhas"));
   const openSet = () => openSheet((close) => <SetSheet ctx={ctx} index={index} set={set} close={close} />, `Série ${label}`);
   const field = (name) => {
@@ -168,7 +169,8 @@ function SetRow({ state, index, set, previous, hintFrom, ctx, best, isNext, info
   const toggle = () => {
     const willBeDone = !state.checked[index][set];
     const saved = ctx.apply((a) => W.toggleSet(a, index, set, hintFrom, Date.now(), info));
-    if (willBeDone) ctx.onDone(saved);
+    setFilled(willBeDone);
+    if (willBeDone) ctx.onDone(saved, () => beatsBest(ctx.get()?.log[index]?.sets[set] || {}, best));
   };
   return (
     <>
@@ -183,7 +185,7 @@ function SetRow({ state, index, set, previous, hintFrom, ctx, best, isNext, info
             aria-label={prev ? `Copiar a última vez: ${fmtPrev(prev, unit)}` : "Sem registro anterior"}>{fmtPrev(prev, unit)}</button>}
         {field("weight")}
         {field("reps")}
-        {live && <button type="button" class="check" aria-pressed={done} aria-label={done ? `Desmarcar série ${label}` : `Concluir série ${label}`} onClick={toggle}><Icon name="check" /></button>}
+        {live && <button type="button" class={`check${record ? " ring" : ""}${filled && feedbackOn() ? " fill" : ""}`} aria-pressed={done} aria-label={done ? `Desmarcar série ${label}` : `Concluir série ${label}`} onClick={toggle}><Icon name="check" /></button>}
       </div>
       {entry.note && <p class="wk-set-note">{entry.note}</p>}
     </>
@@ -261,6 +263,8 @@ function WarmupSheet({ plan, setup, unit, close, undo }) {
   );
 }
 
+const FOLD_DELAY_MS = 900;
+
 function ExerciseBlock({ state, index, ctx }) {
   const item = state.plan.exercises[index];
   const name = exerciseName(item.id);
@@ -274,8 +278,15 @@ function ExerciseBlock({ state, index, ctx }) {
   const doneCount = row.filter(Boolean).length;
   const complete = ctx.mode === "live" && row.length > 0 && doneCount === row.length;
   const pinned = settings.value.exerciseNotes?.[item.id];
+  // Recolhe um instante depois da última série, para o bloco encher e o anel de recorde aparecerem.
+  const [folded, setFolded] = useState(complete);
+  useEffect(() => {
+    if (!complete || !feedbackOn()) { setFolded(complete); return undefined; }
+    const timer = setTimeout(() => setFolded(true), FOLD_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [complete]);
 
-  if (complete && !ctx.expanded.has(key)) {
+  if (complete && folded && !ctx.expanded.has(key)) {
     return (
       <button type="button" class="wk-folded" aria-expanded="false" onClick={() => ctx.toggle(key)} aria-label={`${name} · ${doneCount}/${row.length}, concluído. Mostrar séries`}>
         <span class="wk-folded-ic"><Icon name="check" size={18} /></span>
@@ -418,10 +429,9 @@ function FinishSheet({ active, close, unit }) {
   const pending = stats.total - stats.done;
   const finish = async () => {
     if (!stats.done) { toast("Conclua pelo menos uma série ou descarte o treino."); return; }
-    const { session, records } = await finishActive({ note, updatePlan });
+    const { session } = await finishActive({ note, updatePlan });
     close();
-    openIn("progress", "session", { id: session.id, fresh: true });
-    toast(records.length ? `Treino salvo · ${records.length} ${records.length === 1 ? "recorde" : "recordes"}` : "Treino salvo");
+    openIn("train", "workout-done", { id: session.id });
   };
   return (
     <div class="section">
@@ -459,7 +469,10 @@ export function WorkoutScreen() {
     mode: "live", unit, sessions, apply, get: () => activeWorkout.value, infoOf: infoFor(unit),
     next: W.nextPending(active), expanded,
     toggle: (key) => setExpanded((s) => { const n = new Set(s); if (n.has(key)) n.delete(key); else n.add(key); return n; }),
-    onDone: (saved) => { vibrate(30); Promise.resolve(saved).then(scrollToNext); },
+    onDone: (saved, isRecord) => Promise.resolve(saved).then(() => {
+      vibrate(isRecord() ? [40, 70, 90] : 30);
+      scrollToNext();
+    }),
     announce: setSaid
   };
   const stats = W.workoutStats(active);

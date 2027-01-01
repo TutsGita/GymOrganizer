@@ -42,7 +42,7 @@
 .wk-rest .btn { min-width:56px; }
 .wk-thumb { flex:none; border-radius:50%; }
 .wk-thumb .thumb, .wk-thumb .tile { width:44px; height:44px; border-radius:50%; }
-.workout .wsum { justify-content:space-between; padding-bottom:var(--s4); border-bottom:1px solid var(--border); }
+.workout .wsum { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:var(--s3); padding:var(--s2) 0 var(--s4); border-bottom:1px solid var(--border); }
 .wsum .live { color:var(--accent); }
 .wk-rest-top { display:flex; align-items:center; gap:var(--s2); }
 .wk-rest-time { flex:1; text-align:center; font-size:var(--fs-display); font-weight:600; line-height:1.1; letter-spacing:-.02em; font-variant-numeric:tabular-nums; }
@@ -68,7 +68,12 @@
 .pe-list { display:flex; flex-direction:column; gap:var(--s2); }
 .pe-list .group.grouped { border-color:var(--accent); }
 
-@media (prefers-reduced-motion:reduce) { .wk-pr { animation:none; } }
+/* Série concluída: o bloco se enche; recorde vira o anel da marca. */
+.set.done .check.ring { background:none; border:11px solid var(--record); border-radius:50%; }
+.check.ring .ic { display:none; }
+.set.done .check.fill { animation:set-fill .24s var(--ease-out); }
+@keyframes set-fill { from { transform:scale(.55); } 60% { transform:scale(1.08); } }
+@media (prefers-reduced-motion:reduce) { .wk-pr, .set.done .check.fill { animation:none; } }
 
 /* Editor de sessão salva (edit-session.jsx). */
 .wk-edit-list { display:flex; flex-direction:column; gap:var(--s6); }

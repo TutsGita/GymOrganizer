@@ -5,7 +5,7 @@ import { mergeCatalog, rankResults, videoPage } from "../src/catalog/catalog.js"
 
 const ASSETS = new URL("../../app/src/main/assets/", import.meta.url);
 const globals = {};
-for (const file of ["catalog.js", "wger-catalog.js", "catalog-pt.js", "wger-videos.js", "commons-videos.js", "exercise-media.js", "offline-videos.js"]) {
+for (const file of ["catalog.js", "wger-catalog.js", "catalog-pt.js", "wger-videos.js", "commons-videos.js", "exercise-media.js", "offline-videos.js", "drawings.js"]) {
   new Function("window", `${readFileSync(new URL(file, ASSETS), "utf8")};if (typeof EXERCISES !== "undefined") window.EXERCISES = EXERCISES;`)(globals);
 }
 const catalog = mergeCatalog(globals);
@@ -30,6 +30,22 @@ describe("vídeos offline", () => {
   it("não repete a miniatura que já vinha do mesmo vídeo", () => {
     const { images } = catalog.get("Seated_Leg_Curl");
     expect(new Set(images).size).toBe(images.length);
+  });
+});
+
+describe("desenhos", () => {
+  const drawings = Object.entries(globals.GYM_DRAWINGS);
+
+  it("cada desenho tem exercício e os dois quadros, e só cobre quem não tem foto", () => {
+    expect(drawings.length).toBeGreaterThan(150);
+    const broken = drawings.filter(([id, slug]) => !catalog.has(id) || catalog.get(id).images?.length || [1, 2].some((n) => !existsSync(new URL(`drawings/${slug}-${n}.svg`, ASSETS))));
+    expect(broken).toEqual([]);
+  });
+
+  it("o exercício ganha o desenho com o crédito da obra", () => {
+    const item = catalog.get("Goblet_Squat");
+    expect(item.drawing).toBe("goblet-squat");
+    expect(item.imageCredits[0]).toMatchObject({ license: "CC BY-SA 4.0" });
   });
 });
 

@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 0.10.0
+
+- **Fim de treino**: tela própria com um bloco por série, anel dourado no recorde, volume total e comparação com a última vez do mesmo treino.
+- **Evolução na aba Treinar**: o exercício que mais avançou nas últimas 12 semanas, com gráfico em blocos. Só aparece quando houve evolução.
+- **Imagens**: 166 exercícios ganharam desenho do movimento, animado na página do exercício; outros 842 mostram o músculo trabalhado na miniatura.
+- **Resposta ao toque**: concluir uma série anima e vibra, e recorde tem sinal próprio. Liga e desliga em Perfil → Ajustes.
+- **Visual**: semana em blocos, foto inteira no próximo treino e letra Archivo, larga nos títulos e números.
+- **Corrigido**: o app não tinha permissão para vibrar durante o treino.
+- **Corrigido**: os números do Progresso zeravam no dia 1º; agora contam os últimos 30 dias.
+- **Corrigido**: a barra de status ficava preta no tema claro.
+- **Permissão nova**: vibrar. O Android concede sem perguntar.
+
 ## 0.9.0
 
 - A busca acha mesmo com erro de digitação e mostra primeiro os exercícios mais comuns.

@@ -1,0 +1,12 @@
+/* Evolução na tela inicial: cada coluna é um treino, cada bloco aceso é um degrau de carga. */
+.evo-card { display:flex; flex-direction:column; gap:var(--s4); width:100%; padding:var(--s4); text-align:left; background:var(--surface); border:1px solid var(--card-line); border-radius:var(--r-md); }
+.evo-card:hover { background:var(--surface-2); }
+.evo-head { display:grid; grid-template-columns:minmax(0, 1fr) auto; gap:var(--s1) var(--s3); align-items:baseline; }
+.evo-head strong { font-family:var(--font-display); font-weight:700; line-height:var(--lh-tight); white-space:nowrap; }
+.evo-gain { font-size:var(--fs-title); letter-spacing:-.02em; color:var(--done); }
+.evo-now { font-size:var(--fs-heading); text-align:right; }
+.evo-unit { text-align:right; }
+.blocks { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:var(--s1); }
+.blocks-col { display:grid; gap:3px; }
+.blocks i { height:8px; border-radius:2px; background:var(--surface-3); }
+.blocks i.on { background:var(--done); }

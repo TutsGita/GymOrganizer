@@ -1,4 +1,5 @@
 // Página "Ajustes" (frente B, 0.7), aberta pela engrenagem do Perfil: open("settings").
+import { feedbackOn, vibrate } from "../../app/feedback.js";
 import { activeProfile, settings, setSetting } from "../../data/store.js";
 import { open, openSheet, toast } from "../../app/router.js";
 import { saveProfile } from "../../app/actions.js";
@@ -58,6 +59,16 @@ export function SettingsPage() {
           <Field id="set-goal" label="Meta semanal" hint="Treinos por semana. A aba Treinar mostra quanto falta.">
             <Stepper id="set-goal" value={goal} onChange={setGoal} min={1} max={7} label="treinos por semana" unit={goal === 1 ? "treino" : "treinos"} />
           </Field>
+        </div>
+      </Section>
+
+      <Section label="Resposta ao toque">
+        <div class="card set-card">
+          <div class="switch-row">
+            <Tile icon="check" />
+            <span class="grow"><span>Animação e vibração</span><span class="small muted">Ao concluir uma série, bater recorde e terminar o descanso</span></span>
+            <Switch label="Animação e vibração" checked={feedbackOn()} onChange={(v) => { setSetting("feedback", v).then(() => vibrate(30)); }} />
+          </div>
         </div>
       </Section>
 

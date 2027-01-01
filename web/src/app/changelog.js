@@ -1,6 +1,17 @@
 // Novidades mostradas em Perfil → Ajustes. Texto para quem usa o app; o histórico completo fica no CHANGELOG.md.
 export const releaseHistory = [
   [
+    "0.10.0",
+    [
+      "Fim de treino novo: um bloco por série, anel dourado no recorde e a comparação com a última vez.",
+      "Sua evolução na aba Treinar: quanto você subiu no exercício que mais avançou.",
+      "Mais imagens: 166 exercícios com desenho do movimento; quase todos os outros sem foto mostram o músculo trabalhado.",
+      "Concluir uma série anima e vibra. Dá para desligar em Perfil → Ajustes.",
+      "Visual novo na semana, nos títulos e nos números, e foto inteira no próximo treino.",
+      "Corrigido: Progresso conta os últimos 30 dias em vez de zerar no dia 1º, e a barra do topo acompanha o tema claro."
+    ]
+  ],
+  [
     "0.9.0",
     [
       "A busca acha mesmo com erro de digitação e mostra primeiro os exercícios mais comuns.",

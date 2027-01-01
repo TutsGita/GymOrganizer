@@ -4,6 +4,8 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Vibração curta ao concluir uma série (navigator.vibrate na WebView). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- "Avisos pontuais" (opcional, pedido pela pessoa no app): lembretes e fim do descanso no horário exato.
          Negada por padrão no Android 14+; sem ela o app usa alarmes inexatos. Sem USE_EXACT_ALARM. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />

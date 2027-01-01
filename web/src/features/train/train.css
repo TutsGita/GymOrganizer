@@ -1,20 +1,21 @@
-/* Aba Treinar: semana em círculos, próximo treino com fotos, rotinas e fichas. */
-.wks { display:flex; flex-direction:column; gap:var(--s2); }
-.wks-days { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); }
+/* Aba Treinar: semana em blocos (hoje é o redondo, como a anilha da marca), próximo treino com foto, rotinas e fichas. */
+.wks { display:flex; flex-direction:column; gap:var(--s3); }
+.wks-days { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
 .wks-d { display:flex; flex-direction:column; align-items:center; gap:var(--s1); border-radius:var(--r-md); }
-.wks-c { width:36px; height:36px; border-radius:50%; display:grid; place-items:center; background:var(--surface); color:var(--text-muted); font-size:var(--fs-small); font-weight:500; }
+.wks-c { width:100%; max-width:48px; aspect-ratio:1; border-radius:var(--r-tile); display:grid; place-items:center; background:var(--surface); color:var(--text-muted); font-weight:600; }
 .wks-d:hover .wks-c { background:var(--surface-3); }
-.wks-d.today .wks-c { box-shadow:inset 0 0 0 2px var(--accent); color:var(--text); font-weight:600; }
+.wks-d.today .wks-c { border-radius:50%; background:var(--accent-soft); box-shadow:inset 0 0 0 3px var(--accent); color:var(--accent); }
 .wks-d.on .wks-c { background:var(--done); color:var(--on-done); }
 .wks-d.on .ic { stroke-width:2.5; }
-.wks-d.on.today .wks-c { box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--accent); }
+.wks-d.on.today .wks-c { box-shadow:inset 0 0 0 3px var(--accent), inset 0 0 0 5px var(--bg); }
 
 .next-card { background:var(--surface); border:1px solid var(--card-line); border-radius:var(--r-md); overflow:hidden; }
 .next-open { display:flex; flex-direction:column; width:100%; text-align:left; }
 .next-open:hover { background:var(--surface-2); }
 .next-open:focus-visible { outline-offset:-2px; }
-.next-photos { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0, 1fr); gap:2px; height:120px; width:100%; }
-.next-photos img { width:100%; height:120px; object-fit:cover; background:#fff; display:block; }
+.next-photo { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; background:#fff; }
+.next-photo.whole { object-fit:contain; } /* foto do wger: fundo branco e formato variado */
+.next-text h2 { font-size:var(--fs-title); line-height:var(--lh-tight); letter-spacing:-.02em; overflow-wrap:anywhere; }
 .next-text { display:flex; flex-direction:column; gap:var(--s1); padding:var(--s4) var(--s4) 0; }
 .next-names { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .next-body { display:flex; flex-direction:column; gap:var(--s3); padding:var(--s4); }

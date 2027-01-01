@@ -1,4 +1,4 @@
-// Topo da aba Treinar: a semana em círculos, o próximo treino com fotos e a dica do treinador.
+// Topo da aba Treinar: a semana em blocos, o próximo treino com a foto do primeiro exercício e a dica do treinador.
 import { data, myPlans } from "../../data/store.js";
 import { open } from "../../app/router.js";
 import { Icon } from "../../ui/icons.jsx";
@@ -6,7 +6,7 @@ import { duration, fromKey, relativeDay } from "../../core/dates.js";
 import { plural } from "../../core/numbers.js";
 import { slotLabel } from "../../domain/programs.js";
 import { sessionTime, sortDesc, weekDots } from "../../domain/stats.js";
-import { catalogVersion, exerciseName, exercisePhoto, getExercise } from "../../catalog/catalog.js";
+import { catalogVersion, exerciseClip, exerciseName, exercisePhoto, getExercise } from "../../catalog/catalog.js";
 import { CoachQuiet } from "../coach/CoachCard.jsx";
 import { TipItem } from "../coach/Tips.jsx";
 import { FatigueNote } from "../coach/FatigueNote.jsx";
@@ -22,17 +22,14 @@ const DAY_NAMES = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", 
 // Última sessão da ficha (pelo planId gravado ou pelo nome, para sessões antigas).
 const lastOf = (sessions, plan) => sortDesc(sessions).find((s) => s.planId === plan.id || s.name === plan.name);
 
-// "Peito pronto · Costas em 18 h": os grupos principais da ficha, os menos recuperados primeiro.
+// "Peito sem fadiga · Costas sem fadiga em 18 h": os grupos principais da ficha, os menos recuperados primeiro.
 function recoveryLine(plan, now) {
   const list = recovery.value || [];
   const muscles = new Set(plan.exercises.flatMap((e) => getExercise(e.id)?.primaryMuscles || []));
   const mine = list.filter((item) => muscles.has(item.muscle) || muscles.has(item.name));
   const pick = (mine.length ? mine : list.filter((i) => i.state !== "fresca")).slice(0, 2);
   if (!pick.length) return null;
-  return pick.map((item) => {
-    const when = readyText(item, now);
-    return `${capitalize(item.name)} ${when === "pronto" ? "pronto" : when.replace("pronto em ", "em ")}`;
-  }).join(" · ");
+  return pick.map((item) => `${capitalize(item.name)} ${readyText(item, now)}`).join(" · ");
 }
 
 export function WeekStrip({ sessions, now, goal }) {
@@ -44,8 +41,8 @@ export function WeekStrip({ sessions, now, goal }) {
         {dots.map((d, i) => (
           <button type="button" key={d.key} class={`wks-d${d.today ? " today" : ""}${d.trained ? " on" : ""}`} onClick={() => open("day", { day: d.key })}
             aria-label={`${capitalize(DAY_NAMES[i])}, dia ${fromKey(d.key).getDate()}${d.today ? ", hoje" : ""}${d.trained ? ", treinou" : ""}`}>
-            <span class="small muted" aria-hidden="true">{LETTERS[i]}</span>
             <span class="wks-c num" aria-hidden="true">{d.trained ? <Icon name="check" size={18} /> : fromKey(d.key).getDate()}</span>
+            <span class="small muted" aria-hidden="true">{LETTERS[i]}</span>
           </button>
         ))}
       </div>
@@ -77,15 +74,16 @@ export function NextCard({ next, sessions, now }) {
   const last = lastOf(sessions, plan);
   const tired = sessionCount.value > 0 && Boolean(fatigueFor(plan));
   const rec = sessionCount.value > 0 && !tired ? recoveryLine(plan, clock.value) : null;
-  const photos = [...new Set(plan.exercises.map((e) => exercisePhoto(e.id)).filter(Boolean))].slice(0, 3);
+  // Foto inteira de um exercício só; as que vieram de vídeo têm o formato do cartão.
+  const cover = plan.exercises.find((e) => exerciseClip(e.id)) || plan.exercises.find((e) => exercisePhoto(e.id));
   const names = plan.exercises.map((e) => exerciseName(e.id));
   return (
     <section class="next-card" aria-labelledby="next-title">
       <button type="button" class="next-open" onClick={() => open("plan", { id: plan.id })}>
-        {photos.length > 0 && <span class="next-photos" aria-hidden="true">{photos.map((src) => <img key={src} src={src} alt="" />)}</span>}
+        {cover && <img class={`next-photo${exerciseClip(cover.id) ? "" : " whole"}`} src={exercisePhoto(cover.id)} alt="" />}
         <span class="next-text">
-          <span class="small muted">{next?.program ? `Próximo de ${next.program.name}, ${next.program.mode === "weekly" ? slotLabel(next.program.mode, next.index).toLowerCase() : `treino ${slotLabel(next.program.mode, next.index)}`}` : "Próximo do mesociclo"}</span>
           <h2 id="next-title">{plan.name}</h2>
+          <span class="small muted">{next?.program ? `Próximo de ${next.program.name}, ${next.program.mode === "weekly" ? slotLabel(next.program.mode, next.index).toLowerCase() : `treino ${slotLabel(next.program.mode, next.index)}`}` : "Próximo do mesociclo"}</span>
           <span class="small muted">{plural(plan.exercises.length, "exercício", "exercícios")}{last ? `. Última vez ${relativeDay(sessionTime(last), now).toLowerCase()}${last.seconds ? `, em ${duration(last.seconds)}` : ""}` : ". Ainda não feito"}</span>
           {names.length > 0 && <span class="small next-names">{names.join(", ")}</span>}
         </span>

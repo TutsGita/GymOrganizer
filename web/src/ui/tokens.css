@@ -1,6 +1,8 @@
 /* Tokens da identidade 0.8. Escuro é o padrão; claro só troca valores, nunca nomes.
    O tema é aplicado em <html data-theme> por src/app/theme.js ("system" vira dark ou light ali).
    Azul é ação e navegação; verde é série concluída e dia treinado; verde-água é saúde. Ver DESIGN.md. */
+@font-face { font-family:Archivo; src:url("./fonts/archivo.woff") format("woff"); font-weight:400 600; font-display:block; }
+@font-face { font-family:"Archivo Expanded"; src:url("./fonts/archivo-expanded-bold.woff") format("woff"); font-weight:700; font-display:block; }
 :root {
   --bg:#0c1016; --surface:#151b24; --surface-2:#202835; --surface-3:#2a3443;
   --border:#273140; --border-strong:#3e4b5e; --card-line:#ffffff0a;
@@ -10,7 +12,8 @@
   --done:#35d07f; --done-soft:#103222; --on-done:#04140b; --warmup:#fb9a4b; --drop:#c4b5fd; --failure:#f87171; --record:#ffc94d;
   --warn-soft:#fb9a4b24; --on-failure:#0c1016;
   --scrim:#000000a6;
-  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Archivo Expanded", var(--font); /* só títulos de tela e números de destaque */
   /* Escala de tipo (base 16 px): meta 12, secundário 14, corpo 16, título de seção 18, título de página 24, número de destaque 32. */
   --fs-display:2rem; --fs-title:1.5rem; --fs-heading:1.125rem; --fs-body:1rem; --fs-input:1.125rem; --fs-small:.875rem; --fs-label:.75rem;
   --lh-tight:1.2; --lh-body:1.5;

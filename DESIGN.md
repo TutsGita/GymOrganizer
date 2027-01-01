@@ -1,4 +1,4 @@
-# DESIGN.md · Gym Organizer (interface 0.9)
+# DESIGN.md · Gym Organizer (interface 0.10)
 
 Fonte da verdade visual da interface nova (`web/`). Tokens em `web/src/ui/tokens.css`, componentes em `web/src/ui/kit.jsx`, estilos em `web/src/ui/app.css`. Marca: `docs/brand/README.md`.
 
@@ -8,7 +8,7 @@ Fonte da verdade visual da interface nova (`web/`). Tokens em `web/src/ui/tokens
 2. **Os números têm o peso.** kg, reps, horas e doses em `tabular-nums`; títulos pequenos, números de destaque grandes.
 3. **Uma ação principal por tela.** Os outros botões são secundários (`.btn`) ou fantasmas (`.ghost`).
 4. **Tudo com toque de 44 px**, foco visível (contorno de 2 px em `--accent`) e contraste AA nos dois temas.
-5. **Personalidade pela marca, não por enfeite:** a grade 4×4 com a anilha (`GridMark`) nos estados vazios e no carregamento.
+5. **Personalidade pela marca, não por enfeite.** O símbolo é uma grade de blocos com uma anilha, e a interface conta a história com as mesmas peças: **bloco verde = série ou treino feito; anel dourado = recorde; redondo azul = hoje**. A `GridMark` fica nos estados vazios e no carregamento.
 
 ## Cor: azul (ação), verde (feito), verde-água (saúde)
 
@@ -19,7 +19,7 @@ Fonte da verdade visual da interface nova (`web/`). Tokens em `web/src/ui/tokens
 | Saúde | `--health`, `--health-soft`, `--on-health` | Aba Saúde inteira (botões, chips, interruptores, gráfico de sono), doses, sono, recuperação, cartão "Doses de hoje" |
 | Atenção | `--warmup` (`--warn-soft` de fundo) | Dose atrasada, série de aquecimento, aviso |
 | Perigo | `--failure` | Excluir, erro de campo |
-| Recorde | `--record` | Só troféu de recorde pessoal |
+| Recorde | `--record` | Só recorde pessoal: anel (série e conclusão) e troféu (listas) |
 
 Regras: verde-água **só** para saúde; dentro da aba Saúde a ação principal é `.btn.health`, não azul. Verde (`--done`) nunca é botão de ação: só marca o que já foi feito. Cor nunca é o único sinal (sempre texto ou ícone junto). `--text-faint` só para metadado, nunca sobre `--surface-3`.
 
@@ -31,12 +31,12 @@ Regras: verde-água **só** para saúde; dentro da aba Saúde a ação principal
 - Espaço extra: `--s5` 20 (entre ações em linha), `--s10` 40, `--s12` 48. Nada de px avulso em `gap`/`padding` das features: use `--s*`.
 - Raio: `--r-sm` 6 · `--r-tile` 10 (ícone de linha, eco do bloco da marca) · `--r-md` 12 (cartão, botão, campo) · `--r-lg` 20 (folha) · `--r-full` (pílula: chip, barra de progresso, interruptor). Segmento interno do `.seg`: `calc(var(--r-md) - 3px)`, concêntrico.
 - Texto sobre cor: `--on-accent`, `--on-health`, `--on-done`, `--on-failure` (botão de excluir; escuro no tema escuro, branco no claro). Nunca `#fff` fixo.
-- Movimento: `--ease-out`, 150–250 ms, só para mudança de estado. `prefers-reduced-motion` desliga tudo.
+- Movimento: `--ease-out`, 150–250 ms, só para mudança de estado. Um momento maior por fluxo: os blocos da conclusão entram em sequência (45 ms entre eles, até 1,2 s). `prefers-reduced-motion` desliga tudo; o ajuste "Animação e vibração" desliga a resposta ao toque (`app/feedback.js`, único lugar que chama `navigator.vibrate`).
 - Barra de abas: `--tabbar-h` 64 px.
 
 ## Tipografia
 
-Inter (cai para Roboto no Android). Pesos 400 texto, 500 rótulos e botões, 600 títulos; nada acima de 600.
+Archivo, dentro do app (`web/src/ui/fonts/`). Pesos 400 texto, 500 rótulos e botões, 600 títulos. `--font-display` (Archivo Expanded 700) **só** em título da raiz da aba, título do próximo treino, conclusão e números de destaque (`.display`, `.stats strong`, `.hero-line strong`); nunca em botão, rótulo, texto corrido ou nome de exercício.
 
 | Token | Tamanho | Uso |
 | --- | --- | --- |
@@ -60,7 +60,10 @@ Inter (cai para Roboto no Android). Pesos 400 texto, 500 rótulos e botões, 600
 - **Field** + `fieldProps(id, error, hint)`: rótulo visível sempre, placeholder só como exemplo ("Ex.: 5 g"). Erro aparece ao sair do campo ou ao salvar, some ao voltar a digitar e substitui a ajuda. Botão de salvar nunca fica desabilitado: com erro, foca o primeiro campo inválido.
 - **Empty** `{ title, text, action, tone }`: o que vai aqui, por que vale preencher e uma ação com verbo ("Criar lembrete"). Filtro vazio oferece "Ver todos". Sem ilustração; só a `GridMark`.
 - **GridMark** `{ tone, size, busy }`: grade 4×4 da marca com a anilha em azul (treino) ou verde-água (saúde).
-- **Clip** `{ id, name }` (`ui/Clip.jsx`): vídeo 16:9 do exercício, local, mudo e em repetição; toca sozinho, pausa ao toque e não toca sozinho com movimento reduzido. Sem vídeo mostra a foto. `Thumb` com `clip` marca quem tem vídeo.
+- **Clip** `{ id, name }` (`ui/Clip.jsx`): vídeo 16:9 do exercício, local, mudo e em repetição; toca sozinho, pausa ao toque e não toca sozinho com movimento reduzido. Sem vídeo mostra a foto; sem foto, o desenho alterna início e fim do movimento. `Thumb` com `clip` marca quem tem vídeo.
+- **Thumb** `{ id, clip }`: foto; sem foto, o desenho do movimento; sem desenho, `MuscleThumb` (recorte do corpo com o músculo aceso em `--accent`); sem músculo definido, o haltere. Desenho errado é pior que nenhum: a lista em `tools/prepare-drawings.py` é feita à mão.
+- **BlockChart** (`features/train/evolution-card.jsx`): evolução em colunas de blocos, até 11 treinos e 8 degraus. A altura vem de `blockChart` em `domain/evolution.js`.
+- **Conclusão** (`features/workout/done.jsx`): um bloco por série de trabalho, anel na série do recorde, volume em destaque e "Ver detalhes" ou "Concluir". Sem barra de abas.
 - **Toast** com Desfazer para ações reversíveis (marcar dose, excluir sessão).
 
 ## Padrões consolidados

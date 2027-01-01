@@ -5,7 +5,7 @@ import { MUSCLE_NAMES } from "../domain/muscles.js";
 // O catálogo fica em app/src/main/assets/*.js, carregado como scripts clássicos. A interface nova fica em assets/ui/, então os arquivos estão um nível acima.
 // Em `npm run dev`, o Vite serve a pasta de assets na raiz.
 export const ASSET_BASE = import.meta.env?.DEV ? "/" : "../";
-const FILES = ["catalog.js", "wger-catalog.js", "catalog-pt.js", "nomes-pt.js", "wger-videos.js", "commons-videos.js", "exercise-media.js", "offline-videos.js"];
+const FILES = ["catalog.js", "wger-catalog.js", "catalog-pt.js", "nomes-pt.js", "wger-videos.js", "commons-videos.js", "exercise-media.js", "offline-videos.js", "drawings.js"];
 
 export const ALIASES = {
   "Barbell_Bench_Press_-_Medium_Grip": "Supino reto com barra",
@@ -34,6 +34,11 @@ export const EQUIPMENT = {
   "body only": "peso corporal", kettlebells: "kettlebell", bands: "elásticos",
   "e-z curl bar": "barra W", "exercise ball": "bola", "medicine ball": "medicine ball",
   "foam roll": "rolo de espuma", other: "outro equipamento"
+};
+
+const DRAWING_CREDIT = {
+  author: "Workout Guide, a partir do Everkinetic", license: "CC BY-SA 4.0", licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/",
+  source: "https://github.com/bryllim/workout-guide", edit: "traço simplificado e recolorido"
 };
 
 const catalog = new Map();
@@ -82,6 +87,11 @@ export function mergeCatalog(globals, custom = []) {
     const poster = { file: `galaxy-${slug}.webp`, source: offline.source, author: offline.author, license: offline.license, licenseUrl: offline.licenseUrl, provider: "Galaxy Fitness", edit: "Quadro extraído do vídeo" };
     const credits = [poster, ...(item.imageCredits || []).filter((c) => c.file !== poster.file)];
     map.set(id, { ...item, clip: `${slug}.mp4`, images: credits.map((c) => c.file), imageCredits: credits });
+  }
+  // Desenhos: só para quem não tem foto nem vídeo.
+  for (const [id, drawing] of Object.entries(globals.GYM_DRAWINGS || {})) {
+    const item = map.get(id);
+    if (item && !item.images?.length) map.set(id, { ...item, drawing, imageCredits: [DRAWING_CREDIT] });
   }
   for (const item of custom) map.set(item.id, item);
   return map;
@@ -133,6 +143,8 @@ export const equipmentLabel = (key) => EQUIPMENT[key] || key || "";
 export const photoUrl = (file) => ASSET_BASE + "photos/" + file.split("/").map(encodeURIComponent).join("/");
 export const exercisePhoto = (id) => { const file = catalog.get(id)?.images?.[0]; return file ? photoUrl(file) : null; };
 
+// Quadros do desenho: início e fim do movimento.
+export const exerciseDrawing = (id) => { const slug = catalog.get(id)?.drawing; return slug ? [1, 2].map((n) => `${ASSET_BASE}drawings/${slug}-${n}.svg`) : null; };
 export const exerciseClip = (id) => { const file = catalog.get(id)?.clip; return file ? ASSET_BASE + "videos/" + file : null; };
 // Página externa do vídeo. O Android só abre o arquivo do wger ou a página da obra no Commons (MainActivity).
 export const videoPage = (video) => (!video ? null : video.url.startsWith("https://wger.de/") ? video.url : video.source || null);
@@ -144,7 +156,7 @@ export function searchText(item) {
 
 // Nome que começa com a busca primeiro; depois os mais comuns, quem tem vídeo, quem tem foto e a ordem alfabética.
 export function rankResults(items, first = "") {
-  const media = (item) => (item.clip ? 2 : item.images?.length ? 1 : 0);
+  const media = (item) => (item.clip ? 2 : item.images?.length || item.drawing ? 1 : 0);
   const nameOf = new Map(items.map((item) => [item, normalize(ALIASES[item.id] || item.name)]));
   const starts = (item) => Number(Boolean(first) && nameOf.get(item).startsWith(first));
   const common = (item) => { const at = POPULAR.indexOf(item.id); return at < 0 ? POPULAR.length : at; };

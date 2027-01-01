@@ -38,6 +38,13 @@ export function weekDots(sessions, now = Date.now()) {
   });
 }
 
+// Treinos e volume dos últimos N dias.
+export function lastDays(sessions, { days = 30, now = Date.now() } = {}) {
+  const age = (s) => now - sessionTime(s);
+  const recent = sessions.filter((s) => age(s) >= 0 && age(s) < days * DAY_MS);
+  return { sessions: recent.length, volume: recent.reduce((sum, s) => sum + sessionVolume(s), 0) };
+}
+
 export function weeklyVolume(sessions, { weeks = 8, now = Date.now() } = {}) {
   const start = startOfWeek(now);
   return Array.from({ length: weeks }, (_, i) => {
